@@ -1,0 +1,8 @@
+{
+  "name": "Mading Siswa",
+  "description": "Majalah dinding digital SMA untuk memamerkan karya siswa, menyuarakan keluh kesan, merayakan kalender momen sekolah, serta kurasi OSIS dan pembina.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

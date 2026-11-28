@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+
+<html class="light" lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><title>Panel Moderasi OSIS - Mading Siswa SMA</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&amp;family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base { html, body { margin: 0; padding: 0; } body { overscroll-behavior: none; } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "secondary-fixed": "#dfe2f0", "on-secondary-fixed": "#171b26", "on-tertiary-container": "#fffbff", "on-secondary-fixed-variant": "#424752", "surface-container-highest": "#e4e2de", "surface-tint": "#be0037", "secondary-container": "#dcdfed", "secondary-fixed-dim": "#c3c6d4", "surface-container-low": "#f5f3ef", "tertiary-container": "#986d00", "on-primary": "#ffffff", "on-tertiary-fixed-variant": "#5e4200", "on-primary-fixed": "#40000c", "primary": "#be0037", "tertiary": "#795600", "inverse-on-surface": "#f2f0ec", "on-secondary-container": "#5e626e", "on-tertiary-fixed": "#271900", "inverse-primary": "#ffb3b6", "on-primary-container": "#140002", "outline-variant": "#e5bdbe", "on-surface-variant": "#5c3f40", "on-surface": "#1b1c1a", "primary-fixed-dim": "#ffb3b6", "inverse-surface": "#30312e", "surface-container-lowest": "#ffffff", "on-primary-fixed-variant": "#920028", "error": "#ba1a1a", "tertiary-fixed-dim": "#ffba20", "on-background": "#1b1c1a", "background": "#fbf9f5", "on-tertiary": "#ffffff", "secondary": "#5a5e6a", "primary-container": "#e5234b", "outline": "#906f70", "primary-fixed": "#ffdada", "surface-bright": "#fbf9f5", "on-error": "#ffffff", "tertiary-fixed": "#ffdea8", "surface": "#fbf9f5", "surface-container": "#efeeea", "on-error-container": "#93000a", "surface-variant": "#e4e2de", "error-container": "#ffdad6", "surface-dim": "#dbdad6", "surface-container-high": "#eae8e4", "on-secondary": "#ffffff" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "margin-mobile": "1rem", "margin": "2rem", "space-xs": "0.5rem", "space-sm": "0.75rem", "space-xl": "2.5rem", "space-md": "1rem", "gutter": "1.5rem", "gutter-mobile": "1rem", "space-lg": "1.5rem" }, "fontFamily": { "body-lg": [ "DM Sans" ], "body-sm": [ "DM Sans" ], "headline-lg-mobile": [ "Plus Jakarta Sans" ], "headline-display-mobile": [ "Plus Jakarta Sans" ], "label-sm": [ "Plus Jakarta Sans" ], "headline-display": [ "Plus Jakarta Sans" ], "body-md": [ "DM Sans" ], "headline-sm": [ "Plus Jakarta Sans" ], "label-md": [ "Plus Jakarta Sans" ], "headline-lg": [ "Plus Jakarta Sans" ], "headline-md": [ "Plus Jakarta Sans" ] }, "fontSize": { "body-lg": [ "18px", { "lineHeight": "29px", "fontWeight": "400" } ], "body-sm": [ "14px", { "lineHeight": "22px", "fontWeight": "400" } ], "headline-lg-mobile": [ "28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" } ], "headline-display-mobile": [ "36px", { "lineHeight": "42px", "letterSpacing": "-0.025em", "fontWeight": "800" } ], "label-sm": [ "12px", { "lineHeight": "16px", "letterSpacing": "0.03em", "fontWeight": "700" } ], "headline-display": [ "52px", { "lineHeight": "58px", "letterSpacing": "-0.03em", "fontWeight": "800" } ], "body-md": [ "16px", { "lineHeight": "26px", "fontWeight": "400" } ], "headline-sm": [ "20px", { "lineHeight": "26px", "letterSpacing": "-0.015em", "fontWeight": "700" } ], "label-md": [ "14px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "700" } ], "headline-lg": [ "36px", { "lineHeight": "42px", "letterSpacing": "-0.025em", "fontWeight": "800" } ], "headline-md": [ "24px", { "lineHeight": "30px", "letterSpacing": "-0.02em", "fontWeight": "700" } ] } } } };</script></head><body class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex flex-col"><header class="fixed top-0 left-0 right-0 w-full z-50 bg-surface/90 backdrop-blur-md shadow-[0_1px_8px_rgba(28,28,30,0.05)]"><div class="h-20 max-w-[1200px] mx-auto px-margin-mobile lg:px-margin flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-lg"><a class="flex items-center gap-space-xs group" href="#"><span class="font-headline-md text-headline-md tracking-tight text-on-surface">Mading<span class="text-primary">Siswa</span></span><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm uppercase tracking-wider">Panel OSIS</span></a><nav class="hidden md:flex items-center gap-space-xs" data-active-classes="bg-surface-container-high text-on-surface font-label-md rounded-lg shadow-[0_1px_3px_rgba(28,28,30,0.04)]"><a class="px-space-md py-space-xs rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-150" data-path="beranda" href="#">Beranda</a><a aria-current="page" class="relative px-space-md py-space-xs transition-colors duration-150 flex items-center gap-1.5 bg-surface-container-high text-on-surface font-label-md rounded-lg shadow-[0_1px_3px_rgba(28,28,30,0.04)]" data-path="antrean-moderasi" href="#">Antrean Moderasi<span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-primary text-on-primary font-label-sm text-[11px] leading-none min-w-[18px] h-[18px]">8</span></a><a class="px-space-md py-space-xs rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-150" data-path="kelola-momen" href="#">Kelola Momen</a><a class="px-space-md py-space-xs rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-150" data-path="log-aktivitas" href="#">Log Aktivitas</a></nav></div><div class="flex items-center gap-space-md"><a class="hidden lg:inline-flex items-center gap-1.5 px-space-md py-2 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container hover:text-on-surface shadow-[0_1px_3px_rgba(28,28,30,0.04)] transition-all duration-150" data-path="mading-publik" href="#"><span class="material-symbols-outlined text-[18px] text-secondary">visibility</span><span>Lihat Mading</span></a><div class="flex items-center gap-space-sm pl-space-xs"><div class="hidden sm:flex flex-col text-right"><span class="font-label-md text-label-md text-on-surface leading-snug">Fajar Nugraha</span><span class="font-label-sm text-label-sm text-secondary leading-tight">Divisi Mading OSIS</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></div></header><main class="w-full pt-20 bg-surface flex-1"><div class="max-w-[1200px] mx-auto px-margin-mobile lg:px-margin py-space-lg"><div class="flex flex-col w-full gap-space-lg">
+<!-- 1. Breadcrumb & Page Header -->
+<section class="flex flex-col gap-space-xs">
+<nav class="flex items-center gap-2 font-label-sm text-label-sm text-secondary">
+<a class="hover:text-on-surface transition-colors" href="#">Beranda</a>
+<span class="text-surface-dim">/</span>
+<a class="hover:text-on-surface transition-colors" href="#">Panel OSIS</a>
+<span class="text-surface-dim">/</span>
+<span class="text-primary font-bold">Antrean Moderasi</span>
+</nav>
+<div class="flex flex-col lg:flex-row lg:items-end justify-between gap-space-md pt-1">
+<div class="flex flex-col max-w-3xl">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">
+          Dashboard <span class="text-primary-container">Moderasi</span> OSIS
+        </h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">
+          Pusat kurasi karya seni siswa, penyusunan tanggapan aspirasi keluh kesan, penanganan laporan etik, dan kurasi momen sekolah.
+        </p>
+</div>
+<!-- Quick Session Badge -->
+<div class="inline-flex items-center gap-2 px-space-md py-2 rounded-xl bg-surface-container-high text-on-surface font-label-sm text-label-sm shadow-sm self-start lg:self-auto">
+<span class="w-2.5 h-2.5 rounded-full bg-primary animate-pulse"></span>
+<span>Sesi Kurasi Aktif: <strong class="text-on-surface">April 2026</strong> • Petugas: <span class="text-secondary">Fajar N. &amp; Bima A.</span></span>
+</div>
+</div>
+</section>
+<!-- 2. Metric Summary Cards -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
+<!-- Card 1: Kuning Karya -->
+<div class="p-space-lg rounded-[20px] bg-surface-container-lowest shadow-sm hover:shadow-md transition-shadow relative overflow-hidden flex flex-col justify-between" style="box-shadow: 0 4px 18px rgba(152, 109, 0, 0.08), 0 0 0 1px #E6E2DA;">
+<div class="flex items-start justify-between">
+<div class="w-12 h-12 rounded-xl bg-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed">
+<span class="material-symbols-outlined text-[26px]">palette</span>
+</div>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full font-label-sm text-label-sm uppercase tracking-wider text-[#986D00] bg-[#FFF7E6]">
+          Karya Seni
+        </span>
+</div>
+<div class="mt-space-md">
+<span class="font-headline-display text-headline-display text-on-surface leading-none">4</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mt-1">Karya Menunggu Tinjauan</h2>
+<p class="font-body-sm text-body-sm text-secondary mt-0.5">2 Lukisan, 1 Gambar Digital, 1 Puisi</p>
+</div>
+<button class="mt-space-md inline-flex items-center gap-1.5 font-label-md text-label-md text-primary font-bold hover:underline self-start">
+        Tinjau Sekarang <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+<!-- Card 2: Biru Suara -->
+<div class="p-space-lg rounded-[20px] bg-surface-container-lowest shadow-sm hover:shadow-md transition-shadow relative overflow-hidden flex flex-col justify-between" style="box-shadow: 0 4px 18px rgba(47, 107, 255, 0.08), 0 0 0 1px #E6E2DA;">
+<div class="flex items-start justify-between">
+<div class="w-12 h-12 rounded-xl bg-secondary-container flex items-center justify-center text-on-secondary-fixed">
+<span class="material-symbols-outlined text-[26px]">record_voice_over</span>
+</div>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full font-label-sm text-label-sm uppercase tracking-wider text-[#2F6BFF] bg-[#EBF1FF]">
+          Keluh Kesan
+        </span>
+</div>
+<div class="mt-space-md">
+<span class="font-headline-display text-headline-display text-on-surface leading-none">3</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mt-1">Keluh Kesan Baru</h2>
+<p class="font-body-sm text-body-sm text-secondary mt-0.5">2 Aspirasi Sarpras, 1 Usulan Ekskul</p>
+</div>
+<button class="mt-space-md inline-flex items-center gap-1.5 font-label-md text-label-md text-[#2F6BFF] font-bold hover:underline self-start">
+        Tulis Tanggapan <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+<!-- Card 3: Merah Bahaya / Laporan -->
+<div class="p-space-lg rounded-[20px] bg-surface-container-lowest shadow-sm hover:shadow-md transition-shadow relative overflow-hidden flex flex-col justify-between" style="box-shadow: 0 4px 18px rgba(186, 26, 26, 0.08), 0 0 0 1px #E6E2DA;">
+<div class="flex items-start justify-between">
+<div class="w-12 h-12 rounded-xl bg-error-container flex items-center justify-center text-on-error-container">
+<span class="material-symbols-outlined text-[26px]">flag</span>
+</div>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full font-label-sm text-label-sm uppercase tracking-wider text-error bg-error-container">
+          Prioritas Tinggi
+        </span>
+</div>
+<div class="mt-space-md">
+<span class="font-headline-display text-headline-display text-error leading-none">1</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mt-1">Laporan Konten Siswa</h2>
+<p class="font-body-sm text-body-sm text-secondary mt-0.5">1 Aduan komentar tidak pantas</p>
+</div>
+<button class="mt-space-md inline-flex items-center gap-1.5 font-label-md text-label-md text-error font-bold hover:underline self-start">
+        Tindak Lanjuti <span class="material-symbols-outlined text-[16px]">warning</span>
+</button>
+</div>
+</section>
+<!-- 3. Navigation Filter Tabs & Search Controls -->
+<section class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-space-md pt-2">
+<!-- Tabs -->
+<div class="flex items-center gap-space-xs overflow-x-auto pb-1">
+<button class="px-space-md py-2.5 rounded-lg bg-surface-container-lowest text-primary font-label-md text-label-md shadow-sm relative flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span>Karya Seni</span>
+<span class="px-1.5 py-0.2 rounded-full bg-primary-fixed text-on-primary-fixed text-label-sm">4</span>
+<div class="absolute bottom-0 left-3 right-3 h-0.5 bg-primary-container rounded-full"></div>
+</button>
+<button class="px-space-md py-2.5 rounded-lg text-secondary hover:text-on-surface hover:bg-surface-container-high font-label-md text-label-md transition-colors flex items-center gap-1.5">
+<span>Keluh Kesan &amp; Aspirasi</span>
+<span class="px-1.5 py-0.2 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm">3</span>
+</button>
+<button class="px-space-md py-2.5 rounded-lg text-secondary hover:text-on-surface hover:bg-surface-container-high font-label-md text-label-md transition-colors flex items-center gap-1.5">
+<span>Laporan Pelanggaran</span>
+<span class="px-1.5 py-0.2 rounded-full bg-error-container text-on-error-container font-label-sm">1</span>
+</button>
+<button class="px-space-md py-2.5 rounded-lg text-secondary hover:text-on-surface hover:bg-surface-container-high font-label-md text-label-md transition-colors">
+        Riwayat Disetujui (38)
+      </button>
+</div>
+<!-- Search & Filters -->
+<div class="flex items-center gap-space-xs">
+<div class="relative flex-1 md:w-64">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-[18px]">search</span>
+<input class="w-full h-11 pl-9 pr-3 rounded-[10px] bg-surface-container-lowest text-on-surface font-body-sm text-body-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20 placeholder:text-secondary/70" placeholder="Cari judul, nama, atau kelas..." type="text"/>
+</div>
+<div class="relative">
+<button class="h-11 px-space-md rounded-[10px] bg-surface-container-lowest text-on-surface font-label-md text-label-md shadow-sm hover:bg-surface-container-low transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-secondary">tune</span>
+<span>Semua Kelas</span>
+</button>
+</div>
+</div>
+</section>
+<!-- 4. Antrean Moderasi Items List -->
+<section class="flex flex-col gap-space-lg">
+<!-- Item 1: Karya Seni - Ready for Approval -->
+<article class="p-space-lg rounded-[20px] bg-surface-container-lowest shadow-sm flex flex-col lg:flex-row gap-space-lg relative overflow-hidden" style="box-shadow: 0 4px 14px rgba(28, 28, 30, 0.04), 0 0 0 1px #E6E2DA;">
+<!-- Accent Top line -->
+<div class="absolute top-0 left-0 right-0 h-1 bg-[#B27B00]"></div>
+<!-- Thumbnail -->
+<div class="w-full lg:w-72 shrink-0 aspect-[4/3] lg:aspect-[4/3] rounded-xl overflow-hidden bg-surface-container relative group">
+<img class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" data-alt="Warm watercolor painting of Indonesian SMA high school courtyard with Joglo style architecture, students sketching batik motifs in uniforms, lush tropical foliage, warm paper texture and batik border accents, soft daylight" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCC4UTh0V0C88UvdQXC9vKMDY40IdhtjGfGmsDVOfixyRCTVaCwolBz5Wxxt-EFJF93liRzIw8b69w_TdBo_xsNJjkOEzMQKvFZYnkno62aB_nPtcyPYpD83NsAxMR_OOi3xm1IzVyJdx1rX4vd_EwD_4a-c31Ei0bRRAsOatzZ-UoD2hR3oeAKgieVntkq4vD1wceps_MH-NGfAZqnwgNRSmmg1ZNAHYmiyVdPjxI"/>
+<div class="absolute top-2 left-2 px-2 py-1 rounded-md bg-surface-container-lowest/90 backdrop-blur-sm font-label-sm text-label-sm text-on-surface flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[14px] text-tertiary">brush</span> Cat Air &amp; Tinta
+        </div>
+</div>
+<!-- Detail Info -->
+<div class="flex-1 flex flex-col justify-between min-w-0">
+<div class="flex flex-col gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full font-label-sm text-label-sm text-[#B27B00] bg-[#FFF7E6]">
+              Karya Seni Tradisional
+            </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm text-[#0E8A43] bg-[#E7F6EC]">
+<span class="material-symbols-outlined text-[14px]">verified</span> Orisinalitas Terverifikasi
+            </span>
+<span class="text-secondary font-body-sm text-body-sm ml-auto">Hari ini, 08:15 WIB (15 mnt lalu)</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface">Sekolah &amp; Warisan Budaya</h3>
+<div class="flex items-center gap-2 font-body-sm text-body-sm text-secondary">
+<span class="material-symbols-outlined text-[16px]">person</span>
+<strong class="text-on-surface">Citra Lestari</strong> • Kelas XI IPS 2 • NISN: 2209148
+          </div>
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2">
+            Eksplorasi lukisan cat air memadukan gerbang sekolah bergaya tradisional Joglo serta motif ornamen batik kawung dan parang, menggambarkan kehangatan belajar siswa seni rupa.
+          </p>
+</div>
+<div class="pt-space-md mt-space-md border-t border-surface-container-high flex flex-wrap items-center justify-between gap-space-sm">
+<div class="flex items-center gap-3 font-label-sm text-label-sm text-secondary">
+<span>Resolusi: <strong>2400 x 1800 px</strong></span>
+<span>•</span>
+<span>Ukuran: <strong>2.4 MB</strong></span>
+<span>•</span>
+<span>Format: <strong>PNG</strong></span>
+</div>
+<!-- Moderation Actions -->
+<div class="flex items-center gap-2">
+<button class="px-space-md py-2 rounded-lg bg-surface-container-low text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">visibility</span> Pratinjau
+            </button>
+<button class="px-space-md py-2 rounded-lg bg-transparent hover:bg-error-container/40 text-error font-label-md text-label-md transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">cancel</span> Tolak
+            </button>
+<button class="px-space-lg py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md shadow-sm transition-all flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]">check_circle</span> Setujui &amp; Tayangkan
+            </button>
+</div>
+</div>
+</div>
+</article>
+<!-- Item 2: Karya Puisi dengan Filter Kata / Interaksi Rejection Terbuka -->
+<article class="p-space-lg rounded-[20px] bg-surface-container-lowest shadow-sm flex flex-col gap-space-md relative overflow-hidden" style="box-shadow: 0 4px 14px rgba(28, 28, 30, 0.04), 0 0 0 1px #E6E2DA;">
+<div class="flex flex-col lg:flex-row gap-space-lg">
+<!-- Visual Icon Graphic -->
+<div class="w-full lg:w-48 shrink-0 aspect-[4/3] lg:aspect-auto rounded-xl bg-surface-container flex flex-col items-center justify-center p-4 text-center">
+<span class="material-symbols-outlined text-[48px] text-secondary">menu_book</span>
+<span class="font-label-sm text-label-sm text-secondary mt-1">Puisi Kontemporer</span>
+<span class="font-body-sm text-[12px] text-secondary mt-0.5">32 Bait • 180 Kata</span>
+</div>
+<!-- Detail info -->
+<div class="flex-1 flex flex-col gap-2 min-w-0">
+<div class="flex flex-wrap items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full font-label-sm text-label-sm text-[#795600] bg-tertiary-fixed">
+              Sastra &amp; Puisi
+            </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm text-error bg-error-container">
+<span class="material-symbols-outlined text-[14px]">warning</span> Perhatian: Kata Perlu Verifikasi
+            </span>
+<span class="text-secondary font-body-sm text-body-sm ml-auto">Kemarin, 16:40 WIB</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface">Gema Lorong Lab Fisika</h3>
+<div class="flex items-center gap-2 font-body-sm text-body-sm text-secondary">
+<span class="material-symbols-outlined text-[16px]">person</span>
+<strong class="text-on-surface">Dimas Pratama</strong> • Kelas XI IPA 3
+          </div>
+<blockquote class="p-3 rounded-lg bg-surface-container-low font-body-sm text-body-sm text-on-surface italic">
+            “Kabel berserakan bagai benang kusut kepala, multimeter berbisik lirih rumus tak berujung... anak-anak mengeluh tugas gila guru praktikum...”
+          </blockquote>
+<div class="p-space-sm rounded-lg bg-error-container/30 text-on-surface text-body-sm flex items-start gap-2">
+<span class="material-symbols-outlined text-error text-[18px] shrink-0 mt-0.5">info</span>
+<span><strong>Catatan Algoritma Filter:</strong> Terdeteksi frasa tidak formal berpotensi kurang santun terhadap staf pendidik (“tugas gila guru”). Perlu konfirmasi kurator OSIS.</span>
+</div>
+</div>
+</div>
+<!-- Form Penolakan Terbuka (Demonstrating interactive flow) -->
+<div class="mt-2 p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface flex items-center justify-between">
+<span>Kirim Catatan / Alasan Penolakan kepada Siswa:</span>
+<span class="text-secondary font-label-sm text-label-sm">Siswa akan menerima notifikasi revisi</span>
+</label>
+<textarea class="w-full p-3 rounded-[10px] bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/20 placeholder:text-secondary" placeholder="Tuliskan alasan penolakan secara santun dan konstruktif..." rows="2">Sajak memiliki metafora yang sangat bagus, namun pada bait ke-3 frasa terkait guru praktikum mohon diselaraskan dengan etika mading sekolah sebelum dipublikasikan.</textarea>
+<div class="flex items-center justify-end gap-2 pt-2">
+<button class="px-space-md py-1.5 rounded-lg bg-transparent text-secondary font-label-md text-label-md hover:text-on-surface transition-colors">
+            Batal
+          </button>
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md hover:bg-surface-container-highest transition-colors">
+            Minta Revisi Siswa
+          </button>
+<button class="px-space-md py-1.5 rounded-lg bg-error text-on-error font-label-md text-label-md hover:bg-error/90 transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">send</span> Kirim Tolak &amp; Notifikasi
+          </button>
+</div>
+</div>
+</article>
+<!-- Item 3: Keluh Kesan & Form Tanggapan Resmi OSIS -->
+<article class="p-space-lg rounded-[20px] bg-surface-container-lowest shadow-sm flex flex-col gap-space-md relative overflow-hidden" style="box-shadow: 0 4px 14px rgba(47, 107, 255, 0.06), 0 0 0 1px #E6E2DA;">
+<div class="absolute top-0 left-0 right-0 h-1 bg-[#2F6BFF]"></div>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full font-label-sm text-label-sm text-[#2F6BFF] bg-[#EBF1FF]">
+            Aspirasi: Sarpras Lab &amp; Kelas
+          </span>
+<span class="px-2.5 py-0.5 rounded-full font-label-sm text-label-sm text-secondary bg-surface-container-high">
+            Pengirim: Anonim (Siswa XI IPA 2)
+          </span>
+</div>
+<span class="text-secondary font-body-sm text-body-sm">2 jam lalu</span>
+</div>
+<div class="p-space-md rounded-xl bg-[#EBF1FF]/40">
+<p class="font-body-lg text-body-lg text-on-surface">
+          “Mohon pengurus OSIS menyampaikan ke pihak sarana sekolah, proyektor di ruang kelas XI IPA 2 dan IPA 3 sering mati mendadak saat presentasi. Sebentar lagi kami ada ujian presentasi akhir semester, terima kasih banyak!”
+        </p>
+</div>
+<!-- Responding Panel -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-3">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">reply</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Tulis Tanggapan Resmi Redaksi OSIS</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-secondary">Status Respons:</span>
+<select class="px-2.5 py-1 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md shadow-sm focus:outline-none focus:ring-1 focus:ring-primary">
+<option>Sedang Diproses</option>
+<option>Diteruskan ke Sekolah</option>
+<option>Selesai Ditangani</option>
+</select>
+</div>
+</div>
+<textarea class="w-full p-3 rounded-[10px] bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/30 placeholder:text-secondary" rows="2">Halo! Aspirasi sudah dicatat oleh Divisi Advokasi OSIS dan kami komunikasikan langsung ke Wakil Kepala Sekolah bidang Sarpras tadi siang. Teknisi dijadwalkan mengganti bohlam proyektor hari Kamis.</textarea>
+<div class="flex items-center justify-between pt-1">
+<div class="flex items-center gap-2 text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]">badge</span>
+<span>Penanggap: <strong>Divisi Advokasi &amp; Sarpras OSIS</strong></span>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md hover:bg-surface-container-highest transition-colors">
+              Simpan Draf
+            </button>
+<button class="px-space-lg py-1.5 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md shadow-sm hover:bg-primary transition-all flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">publish</span> Publikasikan ke Mading
+            </button>
+</div>
+</div>
+</div>
+</article>
+<!-- Item 4: Laporan Pelanggaran Konten Siswa -->
+<article class="p-space-md rounded-[16px] bg-error-container/20 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-space-md" style="box-shadow: 0 2px 8px rgba(186, 26, 26, 0.05), 0 0 0 1px #FFDAD6;">
+<div class="flex items-start gap-3">
+<div class="w-10 h-10 rounded-full bg-error-container text-on-error-container flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">flag</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-label-md text-label-md text-on-surface font-bold">Laporan Pelanggaran Komentar #LP-2026-09</span>
+<span class="px-2 py-0.2 rounded-full bg-error text-on-error font-label-sm text-[11px]">Butuh Tindakan</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+            Dilaporkan oleh 2 siswa: Komentar pada karya puisi “Langit Senja” memuat ejekan fisik (body shaming) antar siswa kelas X.
+          </p>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0 self-end md:self-auto">
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container-lowest text-secondary hover:text-on-surface font-label-md text-label-md shadow-sm transition-colors">
+          Abaikan
+        </button>
+<button class="px-space-md py-1.5 rounded-lg bg-error text-on-error font-label-md text-label-md hover:bg-error/90 shadow-sm transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">delete</span> Hapus &amp; Tegur
+        </button>
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container-highest text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">school</span> Eskalasi Pembina
+        </button>
+</div>
+</article>
+</section>
+<!-- 5. Seksi Pengelolaan Kalender Momen Sekolah -->
+<section class="mt-space-lg p-space-lg rounded-[20px] bg-surface-container-lowest shadow-sm flex flex-col gap-space-lg" style="box-shadow: 0 4px 18px rgba(28, 28, 30, 0.04), 0 0 0 1px #E6E2DA;">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[24px]">event_upcoming</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">Kelola Momen &amp; Hari Nasional Sekolah</h2>
+</div>
+<p class="font-body-sm text-body-sm text-secondary mt-1">
+          Jadwalkan perayaan hari besar nasional, semarak bulan bahasa, dan tetapkan karya seni sorotan utama di mading siswa.
+        </p>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="px-space-md py-2 rounded-lg bg-surface-container-low text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors flex items-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span> Tambah Momen Baru
+        </button>
+<button class="px-space-md py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary transition-colors flex items-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">auto_awesome</span> Kurasi Karya Sorotan
+        </button>
+</div>
+</div>
+<!-- Momen Cards / Table List -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+<!-- Momen 1: Hari Guru Nasional -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between gap-3 relative overflow-hidden group hover:bg-surface-container transition-colors">
+<div class="flex items-start justify-between">
+<span class="px-2 py-0.5 rounded-full font-label-sm text-label-sm text-[#0E8A43] bg-[#E7F6EC]">
+            Hari Nasional
+          </span>
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm text-primary font-bold">
+<span class="w-2 h-2 rounded-full bg-primary animate-ping"></span> Sedang Tayang
+          </span>
+</div>
+<div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Hari Guru Nasional</h4>
+<p class="font-body-sm text-body-sm text-secondary mt-0.5">25 November 2026</p>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-container-lowest shadow-sm flex items-center gap-2.5">
+<div class="w-10 h-10 rounded-md overflow-hidden bg-surface-container shrink-0">
+<img class="w-full h-full object-cover" data-alt="Miniature watercolor painting of a teacher surrounded by smiling high school students holding books and flower bouquet, soft pastel warm light" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDDSQAT1AwTV0AjVHehfl86LFHNMy3mK99PPvcjxpPUdTHLbDXa-Q_Gor12pq5a7KA1gxZ_vtm8HQHNAOp_MF2MAV1GglCz-vKetFE4vcLz5qZGhP2RLWWXGKAc9ciI5uol1rfKqT0ES8gUPpb0OkyLteyV92lwr89gNwpetcLdQvID-w_kp3h1fTEwdO54lyUAV8qqc3e_RpBPjf0IJjfannfOAdHQFfKTeYz0KP4"/>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-[11px] text-secondary">Karya Sorotan:</span>
+<span class="font-label-md text-label-md text-on-surface truncate">Guruku, Pelita Pengetahuanku</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-secondary font-label-sm text-label-sm pt-1">
+<span>14 Karya Terpilih</span>
+<button class="text-primary font-bold hover:underline flex items-center gap-1">
+            Ubah Galeri <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Momen 2: Bulan Bahasa & Sastra -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between gap-3 relative overflow-hidden group hover:bg-surface-container transition-colors">
+<div class="flex items-start justify-between">
+<span class="px-2 py-0.5 rounded-full font-label-sm text-label-sm text-[#B27B00] bg-[#FFF7E6]">
+            Festival Sekolah
+          </span>
+<span class="font-label-sm text-label-sm text-secondary">
+            Selesai
+          </span>
+</div>
+<div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Bulan Bahasa &amp; Sastra</h4>
+<p class="font-body-sm text-body-sm text-secondary mt-0.5">28 Oktober 2026</p>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-container-lowest shadow-sm flex items-center gap-2.5">
+<div class="w-10 h-10 rounded-md bg-secondary-container flex items-center justify-center shrink-0 text-on-secondary-fixed">
+<span class="material-symbols-outlined text-[20px]">history_edu</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-[11px] text-secondary">Karya Sorotan:</span>
+<span class="font-label-md text-label-md text-on-surface truncate">Antologi Cerpen Siswa SMA</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-secondary font-label-sm text-label-sm pt-1">
+<span>28 Karya Diarsipkan</span>
+<button class="text-secondary font-bold hover:text-on-surface flex items-center gap-1">
+            Lihat Arsip <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Momen 3: Classmeeting & Porseni -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between gap-3 relative overflow-hidden group hover:bg-surface-container transition-colors border-2 border-dashed border-outline-variant/40">
+<div class="flex items-start justify-between">
+<span class="px-2 py-0.5 rounded-full font-label-sm text-label-sm text-secondary bg-surface-container-high">
+            Akan Datang
+          </span>
+<span class="font-label-sm text-label-sm text-secondary">
+            Draf Momen
+          </span>
+</div>
+<div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Classmeeting &amp; Porseni</h4>
+<p class="font-body-sm text-body-sm text-secondary mt-0.5">14 - 18 Desember 2026</p>
+</div>
+<div class="p-3 rounded-lg bg-surface-container-lowest/60 flex items-center justify-center text-center">
+<span class="font-body-sm text-body-sm text-secondary italic">Belum ada karya sorotan ditentukan</span>
+</div>
+<div class="flex items-center justify-between text-secondary font-label-sm text-label-sm pt-1">
+<span>0 Karya Terpilih</span>
+<button class="text-primary font-bold hover:underline flex items-center gap-1">
+            + Tambah Karya <span class="material-symbols-outlined text-[14px]">add</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+</div></div></main><footer class="w-full bg-surface-container-low mt-auto"><div class="max-w-[1200px] mx-auto px-margin-mobile lg:px-margin py-space-xl flex flex-col md:flex-row items-center justify-between gap-space-md"><div class="flex flex-col items-center md:items-start gap-1"><span class="font-headline-sm text-headline-sm text-on-surface">Mading Siswa</span><p class="font-body-sm text-body-sm text-on-surface-variant">© 2026 Mading Siswa · Panel Redaksi &amp; Kurasi OSIS SMA</p></div><nav class="flex flex-wrap items-center justify-center gap-space-md font-label-md text-label-md text-secondary"><a class="hover:text-on-surface transition-colors duration-150" data-path="panduan-moderasi" href="#">Panduan Moderasi OSIS</a><a class="hover:text-on-surface transition-colors duration-150" data-path="tata-tertib" href="#">Tata Tertib Mading</a><a class="hover:text-primary transition-colors duration-150 flex items-center gap-1" data-path="eskalasi-pembina" href="#"><span class="material-symbols-outlined text-[16px]">flag</span>Eskalasi ke Pembina OSIS</a></nav></div></footer></body></html>

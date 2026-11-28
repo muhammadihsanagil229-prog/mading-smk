@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+
+<html lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><title>Mading Siswa</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Plus+Jakarta+Sans:wght@400..800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"background":"#fbf9f5","tertiary-fixed":"#ffdea8","surface-container-low":"#f5f3ef","on-primary-fixed":"#40000c","surface-bright":"#fbf9f5","outline":"#906f70","inverse-on-surface":"#f2f0ec","on-tertiary-container":"#fffbff","on-surface-variant":"#5c3f40","surface":"#fbf9f5","secondary-fixed":"#dfe2f0","on-secondary-fixed":"#171b26","inverse-surface":"#30312e","inverse-primary":"#ffb3b6","outline-variant":"#e5bdbe","on-primary-fixed-variant":"#920028","on-tertiary-fixed":"#271900","primary-fixed-dim":"#ffb3b6","on-error":"#ffffff","surface-container-lowest":"#ffffff","on-secondary":"#ffffff","surface-container-high":"#eae8e4","tertiary-container":"#986d00","on-secondary-fixed-variant":"#424752","error":"#ba1a1a","on-tertiary-fixed-variant":"#5e4200","on-error-container":"#93000a","on-primary":"#ffffff","on-primary-container":"#140002","surface-tint":"#be0037","on-tertiary":"#ffffff","primary":"#be0037","primary-fixed":"#ffdada","surface-container-highest":"#e4e2de","tertiary":"#795600","tertiary-fixed-dim":"#ffba20","on-background":"#1b1c1a","on-surface":"#1b1c1a","surface-variant":"#e4e2de","surface-dim":"#dbdad6","secondary-fixed-dim":"#c3c6d4","secondary-container":"#dcdfed","primary-container":"#e5234b","secondary":"#5a5e6a","error-container":"#ffdad6","surface-container":"#efeeea","on-secondary-container":"#5e626e"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-xs":"0.5rem","margin":"2rem","space-sm":"0.75rem","margin-mobile":"1rem","gutter-mobile":"1rem","space-xl":"2.5rem","gutter":"1.5rem","space-lg":"1.5rem","space-md":"1rem"},"fontFamily":{"label-sm":["Plus Jakarta Sans"],"body-sm":["DM Sans"],"body-lg":["DM Sans"],"headline-sm":["Plus Jakarta Sans"],"label-md":["Plus Jakarta Sans"],"headline-lg":["Plus Jakarta Sans"],"headline-display-mobile":["Plus Jakarta Sans"],"headline-md":["Plus Jakarta Sans"],"body-md":["DM Sans"],"headline-display":["Plus Jakarta Sans"],"headline-lg-mobile":["Plus Jakarta Sans"]},"fontSize":{"label-sm":["12px",{"lineHeight":"16px","letterSpacing":"0.03em","fontWeight":"700"}],"body-sm":["14px",{"lineHeight":"22px","fontWeight":"400"}],"body-lg":["18px",{"lineHeight":"29px","fontWeight":"400"}],"headline-sm":["20px",{"lineHeight":"26px","letterSpacing":"-0.015em","fontWeight":"700"}],"label-md":["14px",{"lineHeight":"18px","letterSpacing":"0.01em","fontWeight":"700"}],"headline-lg":["36px",{"lineHeight":"42px","letterSpacing":"-0.025em","fontWeight":"800"}],"headline-display-mobile":["36px",{"lineHeight":"42px","letterSpacing":"-0.025em","fontWeight":"800"}],"headline-md":["24px",{"lineHeight":"30px","letterSpacing":"-0.02em","fontWeight":"700"}],"body-md":["16px",{"lineHeight":"26px","fontWeight":"400"}],"headline-display":["52px",{"lineHeight":"58px","letterSpacing":"-0.03em","fontWeight":"800"}],"headline-lg-mobile":["28px",{"lineHeight":"34px","letterSpacing":"-0.02em","fontWeight":"800"}]}}}}</script></head><body class="bg-surface font-body-md text-body-md text-on-surface"><header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 max-w-[1200px] mx-auto px-margin-mobile lg:px-margin flex items-center justify-between gap-space-md"><a class="font-headline-sm text-headline-sm text-on-surface tracking-tight" data-path="beranda" href="#">Mading <span class="text-primary">Siswa</span></a><nav class="hidden md:flex items-center gap-space-lg h-full" data-active-classes="text-primary-container font-bold border-b-[3px] border-primary-container"><a class="h-full flex items-center font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="beranda" href="#">Beranda</a><a aria-current="page" class="h-full flex items-center transition-colors text-primary-container font-bold border-b-[3px] border-primary-container" data-path="karya" href="#">Karya</a><a class="h-full flex items-center font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="keluh-kesan" href="#">Keluh Kesan</a><a class="h-full flex items-center font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="kalender" href="#">Kalender</a></nav><div class="flex items-center gap-space-md"><div class="hidden sm:flex items-center gap-space-xs"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><span class="font-label-md text-label-md text-on-surface">Rina</span></div><a class="bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md px-space-md py-space-xs rounded-lg transition-colors" data-path="unggah-karya" href="#">Unggah Karya</a></div></div></header><main class="w-full pt-16 bg-surface"><div class="flex flex-col w-full">
+<div class="max-w-[1200px] w-full mx-auto px-margin-mobile lg:px-margin py-space-lg flex flex-col">
+<!-- 1. Header Halaman -->
+<div class="flex flex-col items-start gap-space-xs mb-space-lg">
+<nav aria-label="Breadcrumb" class="flex items-center gap-2 font-body-sm text-body-sm text-secondary">
+<a class="hover:text-on-surface transition-colors" data-path="beranda" href="#">Beranda</a>
+<span class="material-symbols-outlined text-[14px]">chevron_right</span>
+<span class="text-on-surface font-medium">Karya Siswa</span>
+</nav>
+<div class="flex flex-col md:flex-row md:items-end justify-between w-full gap-space-sm">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">
+            Galeri <span class="text-primary-container">Karya</span> Siswa
+          </h1>
+<p class="font-body-md text-body-md text-secondary mt-1 max-w-2xl">
+            Kumpulan lukisan, ilustrasi digital, foto, dan puisi yang telah dikurasi OSIS.
+          </p>
+</div>
+<div class="hidden sm:flex items-center gap-space-xs bg-surface-container-high/60 px-space-sm py-1.5 rounded-full text-secondary font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded-full bg-tertiary-fixed-dim inline-block"></span>
+<span>Kurasi Edisi Pekan Ini · 8 Terpilih</span>
+</div>
+</div>
+</div>
+<!-- 2. Bilah Filter & Pencarian -->
+<div class="bg-surface-container-lowest rounded-2xl shadow-sm p-4 flex flex-wrap gap-4 items-center justify-between mb-space-lg">
+<!-- Search Input -->
+<div class="relative w-full sm:w-[340px]">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-[20px]">search</span>
+<input class="w-full h-11 pl-10 pr-4 bg-surface rounded-[10px] text-body-sm font-body-sm text-on-surface placeholder:text-secondary focus:outline-none focus:bg-surface-container-lowest transition-all" placeholder="Cari judul karya atau nama siswa..." type="text"/>
+</div>
+<!-- Filter Dropdowns -->
+<div class="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
+<!-- Jenis Karya -->
+<div class="relative flex-1 sm:flex-initial">
+<select class="w-full appearance-none bg-surface hover:bg-surface-container-low text-on-surface font-label-md text-label-md py-2.5 pl-3.5 pr-8 rounded-[10px] cursor-pointer focus:outline-none transition-colors">
+<option selected="" value="semua">Semua Jenis</option>
+<option value="lukisan">Lukisan</option>
+<option value="digital">Gambar Digital</option>
+<option value="foto">Foto</option>
+<option value="puisi">Puisi</option>
+<option value="kerajinan">Kerajinan</option>
+<option value="lainnya">Lainnya</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-secondary text-[18px]">expand_more</span>
+</div>
+<!-- Kelas -->
+<div class="relative flex-1 sm:flex-initial">
+<select class="w-full appearance-none bg-surface hover:bg-surface-container-low text-on-surface font-label-md text-label-md py-2.5 pl-3.5 pr-8 rounded-[10px] cursor-pointer focus:outline-none transition-colors">
+<option selected="" value="semua">Semua Kelas</option>
+<option value="x">Kelas X</option>
+<option value="xi">Kelas XI</option>
+<option value="xii">Kelas XII</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-secondary text-[18px]">expand_more</span>
+</div>
+<!-- Urutan -->
+<div class="relative flex-1 sm:flex-initial">
+<select class="w-full appearance-none bg-surface hover:bg-surface-container-low text-on-surface font-label-md text-label-md py-2.5 pl-3.5 pr-8 rounded-[10px] cursor-pointer focus:outline-none transition-colors">
+<option selected="" value="terbaru">Terbaru</option>
+<option value="terpopuler">Terpopuler</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-secondary text-[18px]">expand_more</span>
+</div>
+</div>
+</div>
+<!-- 3. Grid Galeri (4 Kolom Desktop) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter mb-space-xl">
+<!-- Card 1: Milik Rina (Signature Lead Card Kuning Karya, Corner Asymmetric 48px) -->
+<div class="group relative bg-[#ffba20] rounded-2xl rounded-tr-[48px] p-4 flex flex-col justify-between shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden" onclick="openDetailModal()">
+<div class="flex flex-col">
+<!-- Image ratio 4:5 with frame look -->
+<div class="relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-surface-container-lowest/60 mb-3 shadow-inner">
+<img alt="Sekolah &amp; Warisan Budaya" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBFtD4KqdiJyzXE0X1NDmy5QpCbgehWO9e904sGJoAqyUJooElqjAz84FUIOS0W-djvCFlXY_v9DKaEtTxk_VCNbIF7DxYg33a3nciowKwZ9Tqr3wcDN7-sHjoHNtv25ujL-tzXn1QIRYMBUGCCMVhXx2VJrPXR63byb4JR5-1FIbD94BSb-1QP5FlzNq6mrF5P341tBBz_mbir3nLs3amXKYsFq3OlHpM6xo0rZs0"/>
+<div class="absolute top-2 left-2 flex gap-1">
+<span class="bg-[#FFF7E6] text-[#B27B00] font-label-sm text-label-sm px-2.5 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                Lukisan
+              </span>
+</div>
+<div class="absolute top-2 right-2 bg-on-secondary-fixed/80 backdrop-blur-sm text-surface-container-lowest font-label-sm text-label-sm px-2 py-0.5 rounded-full flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-fixed"></span>
+              Karya Anda
+            </div>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-tertiary-fixed group-hover:text-primary-container transition-colors line-clamp-1">
+            Sekolah &amp; Warisan Budaya
+          </h3>
+<p class="font-body-sm text-body-sm text-on-tertiary-fixed/80 mt-0.5">
+            Rina (Anda) · XI IPA 2
+          </p>
+</div>
+<div class="pt-3 mt-3 flex items-center justify-between bg-surface-container-lowest/40 px-2.5 py-1.5 rounded-lg">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-on-tertiary-fixed/70">22 Nov</span>
+<span class="text-on-tertiary-fixed/40">·</span>
+<span class="flex items-center gap-1 font-label-sm text-label-sm text-primary-container font-bold">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">favorite</span>
+              48 Suka
+            </span>
+</div>
+<div class="flex items-center gap-1" onclick="event.stopPropagation()">
+<button class="w-7 h-7 rounded-md hover:bg-error/20 flex items-center justify-center text-error transition-colors" title="Hapus Karya">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+<button class="w-7 h-7 rounded-md hover:bg-black/10 flex items-center justify-center text-on-tertiary-fixed/70 transition-colors" title="Laporkan">
+<span class="material-symbols-outlined text-[18px]">flag</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Card 2: Bagas Pratama -->
+<div class="group relative bg-surface-container-lowest rounded-2xl p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer" onclick="openDetailModal()">
+<div class="flex flex-col">
+<div class="relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-surface-container mb-3">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Digital art illustration of a student daydreaming in back of school classroom, vibrant anime aesthetic, warm sunlight rays hitting wooden desk, floating paper airplanes, high quality anime backdrop" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDpk6WNmpB1HJdjnfQYK2b8ri9FY3yH6gFqaaLFB9DwyKckThuW_gcqEMgnwlu69jlIC1AzoUn4zDFwS58BqZWxphommmi-_GiWrZsFv22ki5ANM9aJsKUlnDleTLUicDBIiswd9TNWlAqvexiYurJ8aC-Ki6ZlFfpwnMHOlv0iFaZ6u6NWdCORseVt1Nit2gH-mdSrpitYFbhd0dVHCcgSnayuBC6iCIoLfmGGxPA"/>
+<div class="absolute top-2 left-2">
+<span class="bg-[#EBF1FF] text-[#2F6BFF] font-label-sm text-label-sm px-2.5 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                Gambar Digital
+              </span>
+</div>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary-container transition-colors line-clamp-1">
+            Mimpi di Bangku Belakang
+          </h3>
+<p class="font-body-sm text-body-sm text-secondary mt-0.5">
+            Bagas Pratama · XI IPS 1
+          </p>
+</div>
+<div class="pt-3 mt-3 flex items-center justify-between bg-surface-container-low px-2.5 py-1.5 rounded-lg">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-secondary">21 Nov</span>
+<span class="text-secondary/40">·</span>
+<span class="flex items-center gap-1 font-label-sm text-label-sm text-secondary">
+<span class="material-symbols-outlined text-[16px] text-primary-container" style="font-variation-settings: 'FILL' 1;">favorite</span>
+              36 Suka
+            </span>
+</div>
+<button class="w-7 h-7 rounded-md hover:bg-surface-container-highest flex items-center justify-center text-secondary hover:text-on-surface transition-colors" onclick="event.stopPropagation()" title="Laporkan">
+<span class="material-symbols-outlined text-[18px]">flag</span>
+</button>
+</div>
+</div>
+<!-- Card 3: Nadia Syifa (Puisi Editorial Layout) -->
+<div class="group relative bg-surface-container-lowest rounded-2xl p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer" onclick="openDetailModal()">
+<div class="flex flex-col">
+<div class="relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-surface-container-low p-4 flex flex-col justify-between mb-3">
+<div class="flex items-center justify-between">
+<span class="bg-[#EBF1FF] text-[#2F6BFF] font-label-sm text-label-sm px-2.5 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                Puisi
+              </span>
+<span class="material-symbols-outlined text-secondary/40">menu_book</span>
+</div>
+<div class="my-auto py-2">
+<p class="font-body-sm text-body-sm italic text-on-surface-variant line-clamp-5 leading-relaxed">
+                "Kala rintik gerimis mengetuk kaca jendela kelas dua,<br/>
+                kita menenun cita-cita di antara riuh rumus fisika.<br/>
+                Biarlah November bertaut dingin,<br/>
+                hati kita tetap menyala oleh harapan esok..."
+              </p>
+</div>
+<span class="text-[11px] font-label-sm text-secondary tracking-widest uppercase">Karya Sastra</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary-container transition-colors line-clamp-1">
+            Catatan Hujan November
+          </h3>
+<p class="font-body-sm text-body-sm text-secondary mt-0.5">
+            Nadia Syifa · XII Bahasa
+          </p>
+</div>
+<div class="pt-3 mt-3 flex items-center justify-between bg-surface-container-low px-2.5 py-1.5 rounded-lg">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-secondary">20 Nov</span>
+<span class="text-secondary/40">·</span>
+<span class="flex items-center gap-1 font-label-sm text-label-sm text-secondary">
+<span class="material-symbols-outlined text-[16px] text-primary-container" style="font-variation-settings: 'FILL' 1;">favorite</span>
+              52 Suka
+            </span>
+</div>
+<button class="w-7 h-7 rounded-md hover:bg-surface-container-highest flex items-center justify-center text-secondary hover:text-on-surface transition-colors" onclick="event.stopPropagation()" title="Laporkan">
+<span class="material-symbols-outlined text-[18px]">flag</span>
+</button>
+</div>
+</div>
+<!-- Card 4: Dimas Anggara -->
+<div class="group relative bg-surface-container-lowest rounded-2xl p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer" onclick="openDetailModal()">
+<div class="flex flex-col">
+<div class="relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-surface-container mb-3">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Dynamic documentary photograph of Indonesian high school basketball tournament on outdoor school court at golden hour, dramatic backlighting, student athletes jumping in silhouette against sunset sky" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB3OfY86SqFlc_OFhvpxDFPwoF11lRKmM1cGehtWK0Gzc4PtmPTKDonguJRx06pYMYRlunKjIQHvh1qQbfB9c2VByS1__Yis_QJYoTtzdDE6aLMgL4k4gZaz6qgIka2EcFJJ6NssMwV1KBQ0Nsg5M3WUdIaG9CcnB8Y4PeLchqyUEOZqKxrRcCHFspblrTB9HSr1eBFu2lRBUAXy1I4ZCqNGLC8uNRoG8NYryqw35U"/>
+<div class="absolute top-2 left-2">
+<span class="bg-[#E7F6EC] text-[#0E8A43] font-label-sm text-label-sm px-2.5 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                Foto
+              </span>
+</div>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary-container transition-colors line-clamp-1">
+            Semangat Sore di Lapangan
+          </h3>
+<p class="font-body-sm text-body-sm text-secondary mt-0.5">
+            Dimas Anggara · X IPA 3
+          </p>
+</div>
+<div class="pt-3 mt-3 flex items-center justify-between bg-surface-container-low px-2.5 py-1.5 rounded-lg">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-secondary">19 Nov</span>
+<span class="text-secondary/40">·</span>
+<span class="flex items-center gap-1 font-label-sm text-label-sm text-secondary">
+<span class="material-symbols-outlined text-[16px] text-primary-container" style="font-variation-settings: 'FILL' 1;">favorite</span>
+              29 Suka
+            </span>
+</div>
+<button class="w-7 h-7 rounded-md hover:bg-surface-container-highest flex items-center justify-center text-secondary hover:text-on-surface transition-colors" onclick="event.stopPropagation()" title="Laporkan">
+<span class="material-symbols-outlined text-[18px]">flag</span>
+</button>
+</div>
+</div>
+<!-- Card 5: Siti Rahma (Kerajinan) -->
+<div class="group relative bg-surface-container-lowest rounded-2xl p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer" onclick="openDetailModal()">
+<div class="flex flex-col">
+<div class="relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-surface-container mb-3">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Close up detailed photograph of Indonesian traditional woven bamboo craft basket made by high school student, natural studio lighting, soft shadows, warm natural materials textures" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAXXrZWyKdPf_pIe6XxmbQSN9KwqRjqbGGQpZJzphNZ87b3ddJhC62gadtNbiM0jvUiG-AOMBi4WOPCq8HdglW4JU_JNWCmP1KO1Gb89DdrafjtqEf03NUWbcdZRoiXHC1PT38aeXxyWw6TpRGnR5FXrD7WNqG_-KTetfSc1m6RZAJrwRzsKFF41874vyugttme-mnPT7L-rof-i7rO0_m5lSmViMiQJUNilXMQ9eU"/>
+<div class="absolute top-2 left-2">
+<span class="bg-[#FFF7E6] text-[#B27B00] font-label-sm text-label-sm px-2.5 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                Kerajinan
+              </span>
+</div>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary-container transition-colors line-clamp-1">
+            Kriya Anyam Bambu Lestari
+          </h3>
+<p class="font-body-sm text-body-sm text-secondary mt-0.5">
+            Siti Rahma · X IPS 2
+          </p>
+</div>
+<div class="pt-3 mt-3 flex items-center justify-between bg-surface-container-low px-2.5 py-1.5 rounded-lg">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-secondary">18 Nov</span>
+<span class="text-secondary/40">·</span>
+<span class="flex items-center gap-1 font-label-sm text-label-sm text-secondary">
+<span class="material-symbols-outlined text-[16px] text-primary-container" style="font-variation-settings: 'FILL' 1;">favorite</span>
+              19 Suka
+            </span>
+</div>
+<button class="w-7 h-7 rounded-md hover:bg-surface-container-highest flex items-center justify-center text-secondary hover:text-on-surface transition-colors" onclick="event.stopPropagation()" title="Laporkan">
+<span class="material-symbols-outlined text-[18px]">flag</span>
+</button>
+</div>
+</div>
+<!-- Card 6: Fajar Nugraha (Foto Perpustakaan) -->
+<div class="group relative bg-surface-container-lowest rounded-2xl p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer" onclick="openDetailModal()">
+<div class="flex flex-col">
+<div class="relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-surface-container mb-3">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Atmospheric architectural photography of a sunny old school library corridor with wooden bookshelves, dust motes dancing in warm sunbeam rays, symmetrical composition, quiet mood" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCPDGjqx8OxAYaThQw2w4B3ySnb-0n6UUY8Z3dRFRICqYxns9yy-FgD6Aeio6n5Evj_Sx69Ffub9z1ivhTclK5fAUIpMd6X7ug2DsQeVeec4-MYK3_cJCC3m2k7yXQiFAji3H5_mffaRTOE8d4Mkc58X4wGA1zEah1yix0Fh8g7cdVy3GOjht2r1BrJRZu0nRyrLuNCh1KhkT5ktrd6YRRRu2bqdDvta9S5aOF7-mg"/>
+<div class="absolute top-2 left-2">
+<span class="bg-[#E7F6EC] text-[#0E8A43] font-label-sm text-label-sm px-2.5 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                Foto
+              </span>
+</div>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary-container transition-colors line-clamp-1">
+            Gema Lorong Perpustakaan
+          </h3>
+<p class="font-body-sm text-body-sm text-secondary mt-0.5">
+            Fajar Nugraha · XII IPA 1
+          </p>
+</div>
+<div class="pt-3 mt-3 flex items-center justify-between bg-surface-container-low px-2.5 py-1.5 rounded-lg">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-secondary">16 Nov</span>
+<span class="text-secondary/40">·</span>
+<span class="flex items-center gap-1 font-label-sm text-label-sm text-secondary">
+<span class="material-symbols-outlined text-[16px] text-primary-container" style="font-variation-settings: 'FILL' 1;">favorite</span>
+              41 Suka
+            </span>
+</div>
+<button class="w-7 h-7 rounded-md hover:bg-surface-container-highest flex items-center justify-center text-secondary hover:text-on-surface transition-colors" onclick="event.stopPropagation()" title="Laporkan">
+<span class="material-symbols-outlined text-[18px]">flag</span>
+</button>
+</div>
+</div>
+<!-- Card 7: Tania Putri (Puisi) -->
+<div class="group relative bg-surface-container-lowest rounded-2xl p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer" onclick="openDetailModal()">
+<div class="flex flex-col">
+<div class="relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-surface-container-low p-4 flex flex-col justify-between mb-3">
+<div class="flex items-center justify-between">
+<span class="bg-[#EBF1FF] text-[#2F6BFF] font-label-sm text-label-sm px-2.5 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                Puisi
+              </span>
+<span class="material-symbols-outlined text-secondary/40">music_note</span>
+</div>
+<div class="my-auto py-2">
+<p class="font-body-sm text-body-sm italic text-on-surface-variant line-clamp-5 leading-relaxed">
+                "Dentang bel dua belas berderang riang,<br/>
+                tumpukan buku ditutup sejenak berpulang.<br/>
+                Di kantin kecil kita saling bertukar cerita,<br/>
+                menepis penat sebelum ujian tiba..."
+              </p>
+</div>
+<span class="text-[11px] font-label-sm text-secondary tracking-widest uppercase">Karya Sastra</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary-container transition-colors line-clamp-1">
+            Daur Nada Istirahat
+          </h3>
+<p class="font-body-sm text-body-sm text-secondary mt-0.5">
+            Tania Putri · XII IPS 2
+          </p>
+</div>
+<div class="pt-3 mt-3 flex items-center justify-between bg-surface-container-low px-2.5 py-1.5 rounded-lg">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-secondary">14 Nov</span>
+<span class="text-secondary/40">·</span>
+<span class="flex items-center gap-1 font-label-sm text-label-sm text-secondary">
+<span class="material-symbols-outlined text-[16px] text-primary-container" style="font-variation-settings: 'FILL' 1;">favorite</span>
+              27 Suka
+            </span>
+</div>
+<button class="w-7 h-7 rounded-md hover:bg-surface-container-highest flex items-center justify-center text-secondary hover:text-on-surface transition-colors" onclick="event.stopPropagation()" title="Laporkan">
+<span class="material-symbols-outlined text-[18px]">flag</span>
+</button>
+</div>
+</div>
+<!-- Card 8: Raka Pratama -->
+<div class="group relative bg-surface-container-lowest rounded-2xl p-4 flex flex-col justify-between shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer" onclick="openDetailModal()">
+<div class="flex flex-col">
+<div class="relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-surface-container mb-3">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Concept art digital painting of futuristic high school students building eco-friendly inventions in science lab, warm palette of ochre and crimson, warm cinematic lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuALkcYOgkcBjs_6BLjKLOGb1j9Xw4NLnRkczsR2LwNQoaSXfma0ruhlnqUs_hzvzuq-ZfjRNsdOA2Xd-yBkSsmK5x9TXS6dEoMTN1nO-K0k6a082FJ42HgcJmc0pOxYAmtRzDhy977656Z5HFgvNo00XVFwbQgKiq3jR44vyeNc7aOwelcnCT3ja2AmfFS1gB0O0MyTozBBMsIFUkXnWlyhuSvXicFLRGhPtwr_BuI"/>
+<div class="absolute top-2 left-2">
+<span class="bg-[#EBF1FF] text-[#2F6BFF] font-label-sm text-label-sm px-2.5 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                Gambar Digital
+              </span>
+</div>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary-container transition-colors line-clamp-1">
+            Cakrawala Masa Depan
+          </h3>
+<p class="font-body-sm text-body-sm text-secondary mt-0.5">
+            Raka Pratama · X IPS 1
+          </p>
+</div>
+<div class="pt-3 mt-3 flex items-center justify-between bg-surface-container-low px-2.5 py-1.5 rounded-lg">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-secondary">12 Nov</span>
+<span class="text-secondary/40">·</span>
+<span class="flex items-center gap-1 font-label-sm text-label-sm text-secondary">
+<span class="material-symbols-outlined text-[16px] text-primary-container" style="font-variation-settings: 'FILL' 1;">favorite</span>
+              33 Suka
+            </span>
+</div>
+<button class="w-7 h-7 rounded-md hover:bg-surface-container-highest flex items-center justify-center text-secondary hover:text-on-surface transition-colors" onclick="event.stopPropagation()" title="Laporkan">
+<span class="material-symbols-outlined text-[18px]">flag</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Editorial Callout Pinned Board Footer -->
+<div class="relative bg-surface-container-lowest rounded-3xl p-space-lg flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm overflow-hidden mb-space-lg">
+<div class="flex items-start gap-4">
+<div class="w-12 h-12 rounded-2xl bg-tertiary-fixed flex items-center justify-center shrink-0 text-on-tertiary-fixed">
+<span class="material-symbols-outlined text-[28px]">palette</span>
+</div>
+<div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Punya karya lukis, foto, atau sajak untuk mading?</h4>
+<p class="font-body-sm text-body-sm text-secondary mt-1">
+            Setiap karya yang masuk ditinjau oleh tim mading OSIS maksimal 1x24 jam sebelum dipajang pada dinding sekolah &amp; galeri digital ini.
+          </p>
+</div>
+</div>
+<a class="shrink-0 bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md px-space-lg py-3 rounded-xl shadow-sm transition-all text-center" data-path="unggah-karya" href="#">
+        Unggah Karya Sekarang
+      </a>
+</div>
+</div>
+<!-- 4. Modal / Panel Detail Karya (Default Shown for Review / Interactive toggle) -->
+<div aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-on-surface/40 backdrop-blur-sm transition-opacity duration-300" id="detailModal" role="dialog">
+<!-- Modal Backdrop Click Dismiss -->
+<div class="absolute inset-0" onclick="closeDetailModal()"></div>
+<!-- Container modal 880px lebar -->
+<div class="relative w-full max-w-[880px] bg-surface-container-lowest rounded-[28px] shadow-2xl overflow-hidden flex flex-col md:flex-row z-10 max-h-[92vh]">
+<!-- Close Button -->
+<button aria-label="Tutup Modal" class="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-surface-container-lowest/80 backdrop-blur-md hover:bg-surface-container text-on-surface flex items-center justify-center transition-colors shadow-sm" onclick="closeDetailModal()">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+<!-- Kolom Kiri (50% Kiri): Image Showcase & Metadata -->
+<div class="md:w-1/2 bg-surface-container-low p-6 flex flex-col justify-between items-center relative">
+<div class="w-full flex items-center justify-between mb-3 text-secondary font-label-sm text-label-sm">
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-tertiary">push_pin</span>
+            Mading Edisi November
+          </span>
+<span class="bg-surface-container-highest px-2 py-0.5 rounded text-[11px] font-semibold text-secondary">
+            Karya Terverifikasi
+          </span>
+</div>
+<!-- Frame Artistik Mading -->
+<div class="relative w-full aspect-[4/3] md:aspect-auto md:h-[380px] bg-surface-container-lowest rounded-2xl p-2.5 shadow-md flex items-center justify-center">
+<img alt="Sekolah &amp; Warisan Budaya Karya Rina Wulandari" class="w-full h-full object-cover rounded-xl" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBFtD4KqdiJyzXE0X1NDmy5QpCbgehWO9e904sGJoAqyUJooElqjAz84FUIOS0W-djvCFlXY_v9DKaEtTxk_VCNbIF7DxYg33a3nciowKwZ9Tqr3wcDN7-sHjoHNtv25ujL-tzXn1QIRYMBUGCCMVhXx2VJrPXR63byb4JR5-1FIbD94BSb-1QP5FlzNq6mrF5P341tBBz_mbir3nLs3amXKYsFq3OlHpM6xo0rZs0"/>
+</div>
+<!-- Metadata Tag -->
+<div class="w-full mt-4 bg-surface-container px-3.5 py-2.5 rounded-xl flex items-center justify-between text-secondary">
+<span class="font-body-sm text-[12px] flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">photo_size_select_actual</span>
+            Resolusi Asli · 2400 x 1800 px
+          </span>
+<span class="font-label-sm text-[11px] text-primary flex items-center gap-1 font-bold">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+            Ditinjau OSIS
+          </span>
+</div>
+</div>
+<!-- Kolom Kanan (50% Kanan): Detail, Kurator, & Aksi Interaksi -->
+<div class="md:w-1/2 p-6 sm:p-8 flex flex-col justify-between overflow-y-auto">
+<div class="flex flex-col">
+<!-- Category Badge -->
+<div>
+<span class="bg-[#ffba20] text-on-tertiary-fixed font-label-sm text-label-sm px-3.5 py-1 rounded-full uppercase tracking-wider inline-flex items-center gap-1.5 mb-3 font-extrabold shadow-sm">
+<span class="w-2 h-2 rounded-full bg-on-tertiary-fixed"></span>
+              Lukisan &amp; Seni Rupa
+            </span>
+</div>
+<!-- Judul -->
+<h2 class="font-headline-md text-headline-md text-on-surface mb-3 leading-snug">
+            Sekolah &amp; Warisan Budaya
+          </h2>
+<!-- Profil Pembuat -->
+<div class="flex items-center justify-between bg-surface-container-low p-3 rounded-2xl mb-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-on-primary font-bold shadow-sm">
+<span class="material-symbols-outlined text-[20px]">person</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-label-md text-label-md text-on-surface">Rina Wulandari</span>
+<span class="material-symbols-outlined text-[16px] text-primary" title="Pemilik Karya">stars</span>
+</div>
+<span class="font-body-sm text-[12px] text-secondary">Kelas XI IPA 2 · Ditayangkan 22 November 2026</span>
+</div>
+</div>
+<span class="bg-[#E7F6EC] text-[#0E8A43] font-label-sm text-[11px] px-2 py-0.5 rounded-full shrink-0 font-bold">
+              Kurasi Lolos
+            </span>
+</div>
+<!-- Deskripsi Karya -->
+<div class="mb-6">
+<h4 class="font-label-sm text-label-sm text-secondary uppercase tracking-wider mb-1.5">Deskripsi Karya</h4>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              Eksplorasi cat air dan motif batik kawung yang menggambarkan suasana gerbang sekolah saat pagi hari yang damai, hangat, dan penuh semangat gotong royong.
+            </p>
+</div>
+</div>
+<!-- Aksi & Interaksi -->
+<div class="flex flex-col gap-3 pt-4 bg-surface-container-lowest">
+<!-- Tombol Suka Utama -->
+<button class="w-full bg-[#FFDCE3] hover:bg-[#ffcad4] text-primary-container font-label-md text-label-md py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm active:scale-[0.99]" id="likeBtn" onclick="toggleLike()">
+<span class="material-symbols-outlined text-[20px] transition-transform duration-200" id="likeIcon" style="font-variation-settings: 'FILL' 1;">favorite</span>
+<span class="font-bold" id="likeText">48 Disukai Siswa &amp; Guru</span>
+</button>
+<!-- Tombol Hapus Karya (Pemilik) -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between px-1">
+<span class="font-label-sm text-[11px] text-secondary">Status Kepemilikan:</span>
+<span class="font-label-sm text-[11px] text-primary font-bold">Anda adalah pemilik karya ini</span>
+</div>
+<button class="w-full bg-error-container/40 hover:bg-error-container text-error font-label-md text-label-md py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors" onclick="confirmDelete()">
+<span class="material-symbols-outlined text-[18px]">delete_forever</span>
+              Hapus Karya Ini (Pemilik)
+            </button>
+</div>
+<!-- Tombol Sekunder Halus: Laporkan -->
+<div class="flex items-center justify-center pt-2">
+<button class="flex items-center gap-1.5 text-secondary hover:text-on-surface font-body-sm text-[13px] transition-colors py-1 px-3" onclick="reportContent()">
+<span class="material-symbols-outlined text-[16px]">flag</span>
+              Laporkan Konten / Pelanggaran Tata Tertib
+            </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+    function openDetailModal() {
+      const modal = document.getElementById('detailModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+      }
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detailModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        document.body.style.overflow = '';
+      }
+    }
+
+    let isLiked = false;
+    let likeCount = 48;
+
+    function toggleLike() {
+      isLiked = !isLiked;
+      const likeText = document.getElementById('likeText');
+      const likeIcon = document.getElementById('likeIcon');
+      const likeBtn = document.getElementById('likeBtn');
+
+      if (isLiked) {
+        likeCount++;
+        likeBtn.classList.remove('bg-[#FFDCE3]', 'text-primary-container');
+        likeBtn.classList.add('bg-primary-container', 'text-on-primary');
+        likeIcon.style.transform = 'scale(1.25)';
+        setTimeout(() => { likeIcon.style.transform = 'scale(1)'; }, 200);
+      } else {
+        likeCount--;
+        likeBtn.classList.add('bg-[#FFDCE3]', 'text-primary-container');
+        likeBtn.classList.remove('bg-primary-container', 'text-on-primary');
+      }
+      likeText.textContent = likeCount + ' Disukai Siswa & Guru';
+    }
+
+    function confirmDelete() {
+      if (confirm('Apakah Anda yakin ingin menghapus karya "Sekolah & Warisan Budaya"? Tindakan ini tidak dapat dibatalkan.')) {
+        alert('Karya Anda telah berhasil dihapus dari mading sekolah.');
+        closeDetailModal();
+      }
+    }
+
+    function reportContent() {
+      const reason = prompt('Tuliskan alasan pelaporan pelanggaran tata tertib (SARA, plagiasi, atau konten tidak pantas):');
+      if (reason && reason.trim().length > 0) {
+        alert('Terima kasih. Laporan Anda telah diteruskan ke tim pengawas mading OSIS untuk ditinjau.');
+      }
+    }
+
+    // Escape key listener for modal
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape') {
+        closeDetailModal();
+      }
+    });
+  </script>
+</div></main><footer class="w-full bg-surface-container-low py-space-xl"><div class="max-w-[1200px] mx-auto px-margin-mobile lg:px-margin flex flex-col md:flex-row items-center justify-between gap-space-md"><div class="flex flex-wrap items-center justify-center gap-space-lg"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="tentang-mading" href="#">Tentang Mading</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="tata-tertib-unggahan" href="#">Tata Tertib Unggahan</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="hubungi-osis" href="#">Hubungi OSIS</a></div><p class="font-body-sm text-body-sm text-on-surface-variant">© 2026 Mading Siswa</p></div></footer></body></html>

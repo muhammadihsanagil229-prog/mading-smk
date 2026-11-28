@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+
+<html lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><title>Mading Siswa</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Plus+Jakarta+Sans:wght@400..800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-error":"#ffffff","on-primary-fixed-variant":"#920028","tertiary-fixed":"#ffdea8","secondary":"#5a5e6a","on-tertiary-fixed":"#271900","on-secondary":"#ffffff","on-surface":"#1b1c1a","surface-dim":"#dbdad6","inverse-primary":"#ffb3b6","inverse-on-surface":"#f2f0ec","secondary-fixed-dim":"#c3c6d4","error-container":"#ffdad6","inverse-surface":"#30312e","surface-container-high":"#eae8e4","on-tertiary-container":"#fffbff","on-primary-container":"#140002","on-secondary-container":"#5e626e","on-tertiary":"#ffffff","secondary-container":"#dcdfed","background":"#fbf9f5","on-error-container":"#93000a","on-secondary-fixed-variant":"#424752","surface":"#fbf9f5","surface-container-highest":"#e4e2de","surface-tint":"#be0037","surface-container-low":"#f5f3ef","primary-fixed-dim":"#ffb3b6","primary-fixed":"#ffdada","on-background":"#1b1c1a","outline":"#906f70","error":"#ba1a1a","on-tertiary-fixed-variant":"#5e4200","surface-container":"#efeeea","on-surface-variant":"#5c3f40","primary":"#be0037","on-primary":"#ffffff","tertiary":"#795600","tertiary-fixed-dim":"#ffba20","surface-container-lowest":"#ffffff","tertiary-container":"#986d00","surface-bright":"#fbf9f5","on-secondary-fixed":"#171b26","primary-container":"#e5234b","outline-variant":"#e5bdbe","secondary-fixed":"#dfe2f0","on-primary-fixed":"#40000c","surface-variant":"#e4e2de"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-xl":"2.5rem","gutter-mobile":"1rem","margin-mobile":"1rem","gutter":"1.5rem","margin":"2rem","space-lg":"1.5rem","space-sm":"0.75rem","space-md":"1rem","space-xs":"0.5rem"},"fontFamily":{"headline-display":["Plus Jakarta Sans"],"headline-md":["Plus Jakarta Sans"],"body-md":["DM Sans"],"label-md":["Plus Jakarta Sans"],"headline-lg-mobile":["Plus Jakarta Sans"],"body-lg":["DM Sans"],"label-sm":["Plus Jakarta Sans"],"body-sm":["DM Sans"],"headline-lg":["Plus Jakarta Sans"],"headline-sm":["Plus Jakarta Sans"],"headline-display-mobile":["Plus Jakarta Sans"]},"fontSize":{"headline-display":["52px",{"lineHeight":"58px","letterSpacing":"-0.03em","fontWeight":"800"}],"headline-md":["24px",{"lineHeight":"30px","letterSpacing":"-0.02em","fontWeight":"700"}],"body-md":["16px",{"lineHeight":"26px","fontWeight":"400"}],"label-md":["14px",{"lineHeight":"18px","letterSpacing":"0.01em","fontWeight":"700"}],"headline-lg-mobile":["28px",{"lineHeight":"34px","letterSpacing":"-0.02em","fontWeight":"800"}],"body-lg":["18px",{"lineHeight":"29px","fontWeight":"400"}],"label-sm":["12px",{"lineHeight":"16px","letterSpacing":"0.03em","fontWeight":"700"}],"body-sm":["14px",{"lineHeight":"22px","fontWeight":"400"}],"headline-lg":["36px",{"lineHeight":"42px","letterSpacing":"-0.025em","fontWeight":"800"}],"headline-sm":["20px",{"lineHeight":"26px","letterSpacing":"-0.015em","fontWeight":"700"}],"headline-display-mobile":["36px",{"lineHeight":"42px","letterSpacing":"-0.025em","fontWeight":"800"}]}}}}</script></head><body class="bg-surface font-body-md text-body-md text-on-surface"><header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 max-w-[1200px] mx-auto px-margin-mobile lg:px-margin flex items-center justify-between gap-space-md"><a class="font-headline-sm text-headline-sm text-on-surface tracking-tight" data-path="beranda" href="#">Mading <span class="text-primary">Siswa</span></a><nav class="hidden md:flex items-center gap-space-lg h-full" data-active-classes="text-on-surface font-bold border-b-[3px] border-primary"><a aria-current="page" class="h-full flex items-center transition-colors text-on-surface font-bold border-b-[3px] border-primary" data-path="beranda" href="#">Beranda</a><a class="h-full flex items-center font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="karya" href="#">Karya</a><a class="h-full flex items-center font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="keluh-kesan" href="#">Keluh Kesan</a><a class="h-full flex items-center font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="kalender" href="#">Kalender</a></nav><div class="flex items-center gap-space-md"><div class="hidden sm:flex items-center gap-space-xs"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><span class="font-label-md text-label-md text-on-surface">Rina</span></div><a class="bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md px-space-md py-space-xs rounded-lg transition-colors" data-path="unggah-karya" href="#">Unggah Karya</a></div></div></header><main class="w-full pt-16 bg-surface"><div class="flex flex-col w-full">
+<div class="max-w-[1200px] w-full mx-auto px-margin-mobile lg:px-margin py-space-xl flex flex-col gap-space-xl">
+<!-- 1. Hero Section -->
+<section class="flex flex-col items-start gap-space-sm py-space-md">
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
+<span>Beranda</span>
+</div>
+<h1 class="font-headline-display text-headline-display text-on-surface">
+        Halo, <span class="text-primary">Rina!</span>
+</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">
+        Tempel karyamu dan suarakan pendapatmu di mading kelas XI IPA 2.
+      </p>
+<div class="pt-space-xs">
+<a class="inline-flex items-center gap-space-xs bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md px-space-lg py-space-sm rounded-lg shadow-sm transition-all duration-200 hover:shadow-md" data-path="unggah-karya" href="#">
+<span class="material-symbols-outlined text-[20px]">add_photo_alternate</span>
+<span>Unggah Karya</span>
+</a>
+</div>
+</section>
+<!-- 2. Baris Kartu Ringkasan -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
+<!-- Kartu 1: Keluh Kesan -->
+<div class="bg-secondary text-on-secondary rounded-[20px] p-space-lg shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between gap-space-md relative overflow-hidden">
+<div class="flex flex-col gap-space-xs relative z-10">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider opacity-90">Keluh Kesan</span>
+<span class="material-symbols-outlined text-[22px] opacity-80">campaign</span>
+</div>
+<div class="font-headline-lg text-headline-lg mt-space-xs">12 Suara Baru</div>
+<p class="font-body-sm text-body-sm opacity-85">Aspirasi siswa terkumpul minggu ini</p>
+</div>
+<div class="pt-space-xs relative z-10">
+<a class="inline-flex items-center gap-space-xs bg-on-secondary/15 hover:bg-on-secondary/25 text-on-secondary font-label-md text-label-md px-space-md py-space-xs rounded-lg transition-colors" data-path="keluh-kesan" href="#">
+<span>Tulis Keluh Kesan</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Kartu 2: Hari Nasional -->
+<div class="bg-tertiary text-on-tertiary rounded-[20px] p-space-lg shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between gap-space-md relative overflow-hidden">
+<div class="flex flex-col gap-space-xs relative z-10">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider opacity-90">Hari Nasional</span>
+<span class="bg-on-tertiary/20 text-on-tertiary font-label-sm text-label-sm px-space-sm py-1 rounded-full">Tinggal 2 hari</span>
+</div>
+<div class="font-headline-md text-headline-md mt-space-xs">Hari Guru Nasional</div>
+<p class="font-body-sm text-body-sm opacity-90">25 November · Upacara &amp; Apresiasi Guru</p>
+</div>
+<div class="pt-space-xs relative z-10">
+<a class="inline-flex items-center gap-space-xs bg-on-tertiary/15 hover:bg-on-tertiary/25 text-on-tertiary font-label-md text-label-md px-space-md py-space-xs rounded-lg transition-colors" data-path="kalender" href="#">
+<span>Lihat Detail Momen</span>
+<span class="material-symbols-outlined text-[18px]">event</span>
+</a>
+</div>
+</div>
+<!-- Kartu 3: Ulang Tahun Minggu Ini -->
+<div class="bg-primary-fixed text-on-primary-fixed rounded-[20px] p-space-lg shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between gap-space-md">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider">Ulang Tahun Minggu Ini</span>
+<span class="material-symbols-outlined text-[22px] text-primary">cake</span>
+</div>
+<ul class="flex flex-col gap-space-xs">
+<li class="flex items-center gap-space-sm">
+<div class="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-sm text-label-sm shrink-0">D</div>
+<span class="font-body-sm text-body-sm truncate">Dinda · XI IPA 2 · 26 Nov</span>
+</li>
+<li class="flex items-center gap-space-sm">
+<div class="w-7 h-7 rounded-full bg-on-primary-fixed/15 text-on-primary-fixed flex items-center justify-center font-label-sm text-label-sm shrink-0">R</div>
+<span class="font-body-sm text-body-sm truncate">Raka · X IPS 1 · 28 Nov</span>
+</li>
+<li class="flex items-center gap-space-sm">
+<div class="w-7 h-7 rounded-full bg-on-primary-fixed/15 text-on-primary-fixed flex items-center justify-center font-label-sm text-label-sm shrink-0">S</div>
+<span class="font-body-sm text-body-sm truncate">Salsa · XII Bahasa · 30 Nov</span>
+</li>
+</ul>
+</div>
+<div class="pt-space-xs">
+<button class="inline-flex items-center gap-space-xs bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md px-space-md py-space-xs rounded-lg transition-colors" onclick="kirimUcapan(this)" type="button">
+<span class="material-symbols-outlined text-[18px]">celebration</span>
+<span>Kirim Ucapan</span>
+</button>
+</div>
+</div>
+</section>
+<!-- 3. Galeri 'Karya Terbaru' -->
+<section class="flex flex-col gap-space-lg">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Karya Terbaru</h2>
+<a class="inline-flex items-center gap-space-xs bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md px-space-md py-space-xs rounded-lg transition-colors self-start sm:self-auto" data-path="karya" href="#">
+<span>Lihat Semua Karya</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</a>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter">
+<!-- Karya 1 (Milik Rina - dengan tombol Hapus) -->
+<article class="bg-tertiary-fixed-dim text-on-tertiary-fixed rounded-[20px] p-space-sm shadow-sm hover:shadow-md transition-all duration-200 flex flex-col gap-space-sm relative group" id="karya-rina">
+<div class="relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A vibrant watercolor painting on textured cream paper showing a serene Indonesian school courtyard bathed in warm afternoon sunlight, with lush tropical trees and students chatting near a red bulletin board, warm editorial illustration style" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCXSKqc9ogFY4p_JzYjp7CltqN2ve1oqBf3kndgfgv3hv4TO_AWpp5N61EjLygtdFzzgX8MDVkANEm_H1dtW5D6u7NNZqIEK-6UEi0psKZH87r98XiArQQRItDWoLiFOWKIFzIpDuZ_qBIxBAfpvV-azbNd2XrLlUTrHFgcCAOJcRcH8ExccThL42vhwiHiigZBs4tUTaG57mbqYZ42C0t1DIVf33mxsLWqfuOICoo"/>
+<button class="absolute top-2.5 right-2.5 inline-flex items-center gap-1 bg-surface-container-lowest/95 hover:bg-error-container text-error font-label-sm text-label-sm px-2.5 py-1 rounded-lg shadow-sm transition-colors" onclick="hapusKarya('karya-rina')" type="button">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+<span>Hapus</span>
+</button>
+</div>
+<div class="flex flex-col gap-space-xs px-space-xs pb-space-xs flex-1 justify-between">
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between gap-2">
+<span class="bg-surface-container-lowest/80 text-on-tertiary-fixed font-label-sm text-label-sm px-2 py-0.5 rounded-full">Lukisan</span>
+<span class="font-body-sm text-body-sm opacity-80">22 Nov</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm line-clamp-2 mt-1">Senja di Halaman Sekolah</h3>
+<p class="font-body-sm text-body-sm opacity-85">Rina · XI IPA 2</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<button class="inline-flex items-center gap-1.5 bg-surface-container-lowest/70 hover:bg-surface-container-lowest text-on-tertiary-fixed font-label-md text-label-md px-space-sm py-1 rounded-full transition-colors" onclick="toggleSuka(this)" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary" style="font-variation-settings: 'FILL' 1;">favorite</span>
+<span class="like-count">24</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Karya 2 -->
+<article class="bg-tertiary-fixed-dim text-on-tertiary-fixed rounded-[20px] p-space-sm shadow-sm hover:shadow-md transition-all duration-200 flex flex-col gap-space-sm group">
+<div class="relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A clean digital illustration of a high school student wearing a red and white uniform sitting at a wooden desk surrounded by floating books, origami cranes, and warm golden light, modern flat editorial art style" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC-prxHwJTFMAIxRszAcGzWSCAoYuNZnOXybHK27sb3WS44WUWmlYfG8HxSNNbTg0nQRyN-nzYdPnDLX5Kxty1Nc_rGB_2HR7ysPHeLQB2oPDQcVtFzfYDWMqPXIEWLee5DnZ7jmfK64y0NUlq3Iyte1R8Bkjves7pLkq03Uc8cH46MEGXh87KMWVhwG4nKsvSjTnpTnBq2aevOcZTGgl5BLkAiF0A5vkjkVDrtZXI"/>
+</div>
+<div class="flex flex-col gap-space-xs px-space-xs pb-space-xs flex-1 justify-between">
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between gap-2">
+<span class="bg-surface-container-lowest/80 text-on-tertiary-fixed font-label-sm text-label-sm px-2 py-0.5 rounded-full">Gambar Digital</span>
+<span class="font-body-sm text-body-sm opacity-80">21 Nov</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm line-clamp-2 mt-1">Mimpi di Bangku Belakang</h3>
+<p class="font-body-sm text-body-sm opacity-85">Bagas · XI IPS 1</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<button class="inline-flex items-center gap-1.5 bg-surface-container-lowest/70 hover:bg-surface-container-lowest text-on-tertiary-fixed font-label-md text-label-md px-space-sm py-1 rounded-full transition-colors" onclick="toggleSuka(this)" type="button">
+<span class="material-symbols-outlined text-[18px]">favorite</span>
+<span class="like-count">18</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Karya 3 -->
+<article class="bg-tertiary-fixed-dim text-on-tertiary-fixed rounded-[20px] p-space-sm shadow-sm hover:shadow-md transition-all duration-200 flex flex-col gap-space-sm group">
+<div class="relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="An artistic flat-lay photograph of handwritten Indonesian poetry on warm cream paper with a fountain pen, dried pressed flowers, and a cup of tea on a wooden school desk, soft natural window lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBLP_LGDWFGJdGbYMr7lMul9UhAZIdvh_qZddMxRoWTI1LCBy9qEVKRKqgbYoLI0B1VOVyz0MDvb26IXUN0oiQaDIZB2BPiN-FW5KRHXYBCn6lZdAyJay4kkdNokLyImtMfca4xKXUoFNW-t8JgL348zBkR2LImIHK7fEannCyFU7lCHPFhWxD529CjYvPccnop9APdtMocrYq2pLq0VKJpCBsCFLYT975HSwCHdjc"/>
+</div>
+<div class="flex flex-col gap-space-xs px-space-xs pb-space-xs flex-1 justify-between">
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between gap-2">
+<span class="bg-surface-container-lowest/80 text-on-tertiary-fixed font-label-sm text-label-sm px-2 py-0.5 rounded-full">Puisi</span>
+<span class="font-body-sm text-body-sm opacity-80">20 Nov</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm line-clamp-2 mt-1">Catatan Hujan November</h3>
+<p class="font-body-sm text-body-sm opacity-85">Nadia · XII Bahasa</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<button class="inline-flex items-center gap-1.5 bg-surface-container-lowest/70 hover:bg-surface-container-lowest text-on-tertiary-fixed font-label-md text-label-md px-space-sm py-1 rounded-full transition-colors" onclick="toggleSuka(this)" type="button">
+<span class="material-symbols-outlined text-[18px]">favorite</span>
+<span class="like-count">31</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Karya 4 -->
+<article class="bg-tertiary-fixed-dim text-on-tertiary-fixed rounded-[20px] p-space-sm shadow-sm hover:shadow-md transition-all duration-200 flex flex-col gap-space-sm group">
+<div class="relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A candid documentary photograph of Indonesian high school students playing basketball on an outdoor school court during golden hour, warm sunbeams, energetic movement, rich natural colors" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDkkuy1Nfc0JBLgm9-YAD6KSkuDWAEMeVkvpOesI-AkXLsGdtVxUI-ErvuhnMTees3oHfZG8uxDr6vJHFgMekdh90FB1ep9_HJM6VxZhKuwoporE5IlsNLDcEmIAStLIVmxtV3eq8pHE26l-k1p_bKAWkcEkSahoCg3C1Uw1CUJEg0OVI4uVnH1O3yB5JSX9yimjk3BAH2dAwTBBD04EDd2xc2wbB4_iRt1_EZcxYA"/>
+</div>
+<div class="flex flex-col gap-space-xs px-space-xs pb-space-xs flex-1 justify-between">
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between gap-2">
+<span class="bg-surface-container-lowest/80 text-on-tertiary-fixed font-label-sm text-label-sm px-2 py-0.5 rounded-full">Foto</span>
+<span class="font-body-sm text-body-sm opacity-80">19 Nov</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm line-clamp-2 mt-1">Semangat Sore di Lapangan</h3>
+<p class="font-body-sm text-body-sm opacity-85">Dimas · X IPA 3</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<button class="inline-flex items-center gap-1.5 bg-surface-container-lowest/70 hover:bg-surface-container-lowest text-on-tertiary-fixed font-label-md text-label-md px-space-sm py-1 rounded-full transition-colors" onclick="toggleSuka(this)" type="button">
+<span class="material-symbols-outlined text-[18px]">favorite</span>
+<span class="like-count">15</span>
+</button>
+</div>
+</div>
+</article>
+</div>
+</section>
+<!-- 4. Seksi 'Keluh Kesan Terbaru' -->
+<section class="flex flex-col gap-space-lg">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Keluh Kesan Terbaru</h2>
+<a class="inline-flex items-center gap-space-xs bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md px-space-md py-space-xs rounded-lg transition-colors self-start sm:self-auto" data-path="keluh-kesan" href="#">
+<span class="material-symbols-outlined text-[18px]">edit_note</span>
+<span>Tulis Keluh Kesan</span>
+</a>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
+<!-- Kutipan 1 -->
+<div class="bg-secondary-fixed/60 text-on-secondary-fixed rounded-[20px] p-space-lg shadow-sm flex flex-col justify-between gap-space-md">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="bg-surface-container-lowest text-on-secondary-fixed font-label-sm text-label-sm px-2.5 py-1 rounded-full">Pembelajaran</span>
+<span class="bg-tertiary/15 text-tertiary font-label-sm text-label-sm px-2.5 py-1 rounded-full">Diterima</span>
+</div>
+<p class="font-body-md text-body-md">
+              “Semoga proyektor di ruang XI IPA 2 bisa segera diperbaiki agar presentasi kelompok biologi minggu depan berjalan lancar.”
+            </p>
+</div>
+<div class="flex items-center gap-space-xs pt-space-xs">
+<span class="material-symbols-outlined text-[18px] text-secondary">person_off</span>
+<span class="font-label-sm text-label-sm text-on-secondary-fixed-variant">Anonim</span>
+</div>
+</div>
+<!-- Kutipan 2 -->
+<div class="bg-secondary-fixed/60 text-on-secondary-fixed rounded-[20px] p-space-lg shadow-sm flex flex-col justify-between gap-space-md">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="bg-surface-container-lowest text-on-secondary-fixed font-label-sm text-label-sm px-2.5 py-1 rounded-full">OSIS</span>
+<span class="bg-tertiary text-on-tertiary font-label-sm text-label-sm px-2.5 py-1 rounded-full">Selesai</span>
+</div>
+<p class="font-body-md text-body-md">
+              “Terima kasih OSIS sudah menambah tempat sampah terpilah di koridor lantai dua! Sekolah jadi terasa jauh lebih bersih.”
+            </p>
+</div>
+<div class="flex items-center gap-space-xs pt-space-xs">
+<span class="material-symbols-outlined text-[18px] text-secondary">face</span>
+<span class="font-label-sm text-label-sm text-on-secondary-fixed-variant">Fajar · XI IPA 1</span>
+</div>
+</div>
+<!-- Kutipan 3 -->
+<div class="bg-secondary-fixed/60 text-on-secondary-fixed rounded-[20px] p-space-lg shadow-sm flex flex-col justify-between gap-space-md">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="bg-surface-container-lowest text-on-secondary-fixed font-label-sm text-label-sm px-2.5 py-1 rounded-full">OSIS</span>
+<span class="bg-tertiary/15 text-tertiary font-label-sm text-label-sm px-2.5 py-1 rounded-full">Diterima</span>
+</div>
+<p class="font-body-md text-body-md">
+              “Usul untuk acara Hari Guru Nasional nanti, bagaimana kalau ada sesi membaca surat apresiasi dari perwakilan tiap kelas?”
+            </p>
+</div>
+<div class="flex items-center gap-space-xs pt-space-xs">
+<span class="material-symbols-outlined text-[18px] text-secondary">face</span>
+<span class="font-label-sm text-label-sm text-on-secondary-fixed-variant">Tania · XII IPS 2</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 5. Seksi 'Kalender Momen' (timeline horizontal) -->
+<section class="flex flex-col gap-space-lg">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Kalender Momen</h2>
+<a class="inline-flex items-center gap-space-xs bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md px-space-md py-space-xs rounded-lg transition-colors self-start sm:self-auto" data-path="kalender" href="#">
+<span>Lihat Kalender Lengkap</span>
+<span class="material-symbols-outlined text-[18px]">calendar_month</span>
+</a>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter">
+<!-- Momen 1 -->
+<div class="bg-tertiary text-on-tertiary rounded-[20px] p-space-lg shadow-sm flex items-center gap-space-md">
+<div class="flex flex-col items-center justify-center shrink-0">
+<span class="font-headline-display text-headline-display leading-none">28</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider opacity-90">Okt</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm uppercase tracking-wider opacity-80">Hari Nasional</span>
+<h3 class="font-headline-sm text-headline-sm line-clamp-2">Hari Sumpah Pemuda</h3>
+</div>
+</div>
+<!-- Momen 2 -->
+<div class="bg-tertiary text-on-tertiary rounded-[20px] p-space-lg shadow-sm flex items-center gap-space-md">
+<div class="flex flex-col items-center justify-center shrink-0">
+<span class="font-headline-display text-headline-display leading-none">10</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider opacity-90">Nov</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm uppercase tracking-wider opacity-80">Hari Nasional</span>
+<h3 class="font-headline-sm text-headline-sm line-clamp-2">Hari Pahlawan</h3>
+</div>
+</div>
+<!-- Momen 3 -->
+<div class="bg-tertiary text-on-tertiary rounded-[20px] p-space-lg shadow-sm flex items-center gap-space-md">
+<div class="flex flex-col items-center justify-center shrink-0">
+<span class="font-headline-display text-headline-display leading-none">25</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider opacity-90">Nov</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm uppercase tracking-wider opacity-80">Hari Nasional</span>
+<h3 class="font-headline-sm text-headline-sm line-clamp-2">Hari Guru Nasional</h3>
+</div>
+</div>
+<!-- Momen 4 -->
+<div class="bg-primary-fixed text-on-primary-fixed rounded-[20px] p-space-lg shadow-sm flex items-center gap-space-md">
+<div class="flex flex-col items-center justify-center shrink-0">
+<span class="font-headline-display text-headline-display leading-none">26</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider opacity-85">Nov</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-primary">Ulang Tahun</span>
+<h3 class="font-headline-sm text-headline-sm line-clamp-2">Ulang Tahun Dinda</h3>
+</div>
+</div>
+</div>
+</section>
+</div>
+<script>
+    function toggleSuka(btn) {
+      const icon = btn.querySelector('.material-symbols-outlined');
+      const countEl = btn.querySelector('.like-count');
+      let count = parseInt(countEl.textContent, 10);
+      const isLiked = icon.style.fontVariationSettings.includes('1');
+      if (isLiked) {
+        icon.style.fontVariationSettings = "'FILL' 0";
+        icon.classList.remove('text-primary');
+        countEl.textContent = count - 1;
+      } else {
+        icon.style.fontVariationSettings = "'FILL' 1";
+        icon.classList.add('text-primary');
+        countEl.textContent = count + 1;
+      }
+    }
+
+    function hapusKarya(id) {
+      const card = document.getElementById(id);
+      if (card) {
+        card.style.opacity = '0';
+        card.style.transform = 'scale(0.95)';
+        setTimeout(() => card.remove(), 200);
+      }
+    }
+
+    function kirimUcapan(btn) {
+      const span = btn.querySelector('span:last-child');
+      span.textContent = 'Ucapan Terkirim!';
+      btn.classList.remove('bg-primary', 'hover:bg-primary-container');
+      btn.classList.add('bg-tertiary', 'text-on-tertiary');
+      btn.disabled = true;
+    }
+  </script>
+</div></main><footer class="w-full bg-surface-container-low py-space-xl"><div class="max-w-[1200px] mx-auto px-margin-mobile lg:px-margin flex flex-col md:flex-row items-center justify-between gap-space-md"><div class="flex flex-wrap items-center justify-center gap-space-lg"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="tentang-mading" href="#">Tentang Mading</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="tata-tertib-unggahan" href="#">Tata Tertib Unggahan</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="hubungi-osis" href="#">Hubungi OSIS</a></div><p class="font-body-sm text-body-sm text-on-surface-variant">© 2026 Mading Siswa</p></div></footer></body></html>

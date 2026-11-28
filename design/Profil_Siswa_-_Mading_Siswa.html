@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+
+<html lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><title>Mading Siswa</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Plus+Jakarta+Sans:wght@400..800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-error":"#ffffff","on-primary-fixed-variant":"#920028","tertiary-fixed":"#ffdea8","secondary":"#5a5e6a","on-tertiary-fixed":"#271900","on-secondary":"#ffffff","on-surface":"#1b1c1a","surface-dim":"#dbdad6","inverse-primary":"#ffb3b6","inverse-on-surface":"#f2f0ec","secondary-fixed-dim":"#c3c6d4","error-container":"#ffdad6","inverse-surface":"#30312e","surface-container-high":"#eae8e4","on-tertiary-container":"#fffbff","on-primary-container":"#140002","on-secondary-container":"#5e626e","on-tertiary":"#ffffff","secondary-container":"#dcdfed","background":"#fbf9f5","on-error-container":"#93000a","on-secondary-fixed-variant":"#424752","surface":"#fbf9f5","surface-container-highest":"#e4e2de","surface-tint":"#be0037","surface-container-low":"#f5f3ef","primary-fixed-dim":"#ffb3b6","primary-fixed":"#ffdada","on-background":"#1b1c1a","outline":"#906f70","error":"#ba1a1a","on-tertiary-fixed-variant":"#5e4200","surface-container":"#efeeea","on-surface-variant":"#5c3f40","primary":"#be0037","on-primary":"#ffffff","tertiary":"#795600","tertiary-fixed-dim":"#ffba20","surface-container-lowest":"#ffffff","tertiary-container":"#986d00","surface-bright":"#fbf9f5","on-secondary-fixed":"#171b26","primary-container":"#e5234b","outline-variant":"#e5bdbe","secondary-fixed":"#dfe2f0","on-primary-fixed":"#40000c","surface-variant":"#e4e2de"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-xl":"2.5rem","gutter-mobile":"1rem","margin-mobile":"1rem","gutter":"1.5rem","margin":"2rem","space-lg":"1.5rem","space-sm":"0.75rem","space-md":"1rem","space-xs":"0.5rem"},"fontFamily":{"headline-display":["Plus Jakarta Sans"],"headline-md":["Plus Jakarta Sans"],"body-md":["DM Sans"],"label-md":["Plus Jakarta Sans"],"headline-lg-mobile":["Plus Jakarta Sans"],"body-lg":["DM Sans"],"label-sm":["Plus Jakarta Sans"],"body-sm":["DM Sans"],"headline-lg":["Plus Jakarta Sans"],"headline-sm":["Plus Jakarta Sans"],"headline-display-mobile":["Plus Jakarta Sans"]},"fontSize":{"headline-display":["52px",{"lineHeight":"58px","letterSpacing":"-0.03em","fontWeight":"800"}],"headline-md":["24px",{"lineHeight":"30px","letterSpacing":"-0.02em","fontWeight":"700"}],"body-md":["16px",{"lineHeight":"26px","fontWeight":"400"}],"label-md":["14px",{"lineHeight":"18px","letterSpacing":"0.01em","fontWeight":"700"}],"headline-lg-mobile":["28px",{"lineHeight":"34px","letterSpacing":"-0.02em","fontWeight":"800"}],"body-lg":["18px",{"lineHeight":"29px","fontWeight":"400"}],"label-sm":["12px",{"lineHeight":"16px","letterSpacing":"0.03em","fontWeight":"700"}],"body-sm":["14px",{"lineHeight":"22px","fontWeight":"400"}],"headline-lg":["36px",{"lineHeight":"42px","letterSpacing":"-0.025em","fontWeight":"800"}],"headline-sm":["20px",{"lineHeight":"26px","letterSpacing":"-0.015em","fontWeight":"700"}],"headline-display-mobile":["36px",{"lineHeight":"42px","letterSpacing":"-0.025em","fontWeight":"800"}]}}}}</script></head><body class="bg-surface font-body-md text-body-md text-on-surface"><header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 max-w-[1200px] mx-auto px-margin-mobile lg:px-margin flex items-center justify-between gap-space-md"><a class="font-headline-sm text-headline-sm text-on-surface tracking-tight" data-path="beranda" href="#">Mading <span class="text-primary-container">Siswa</span></a><nav class="hidden md:flex items-center gap-space-lg h-full" data-active-classes="text-primary-container font-bold border-b-[3px] border-primary-container"><a class="h-full flex items-center font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="beranda" href="#">Beranda</a><a class="h-full flex items-center font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="karya" href="#">Karya</a><a class="h-full flex items-center font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="keluh-kesan" href="#">Keluh Kesan</a><a class="h-full flex items-center font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="kalender-momen-sekolah-mading-siswa" href="#">Kalender</a></nav><div class="flex items-center gap-space-md"><a class="hidden sm:flex items-center gap-space-xs group" data-path="profil-siswa" href="#"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><span class="font-label-md text-label-md text-on-surface group-hover:text-primary transition-colors">Rina</span></a><a class="bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md px-space-md py-space-xs rounded-lg transition-colors" data-path="unggah-karya" href="#">Unggah Karya</a></div></div></header><main class="w-full pt-16 bg-surface"><div class="flex flex-col w-full">
+<div class="max-w-[1200px] w-full mx-auto px-margin-mobile lg:px-margin py-space-lg lg:py-space-xl">
+<!-- Breadcrumb -->
+<nav aria-label="Breadcrumb" class="flex items-center gap-space-xs text-body-sm font-body-sm text-secondary mb-space-md">
+<a class="hover:text-primary transition-colors flex items-center gap-1" data-path="beranda" href="#">
+<span class="material-symbols-outlined text-[16px]">home</span>
+        Beranda
+      </a>
+<span class="text-surface-dim">/</span>
+<span class="font-label-sm text-label-sm text-on-surface">Profil Siswa</span>
+</nav>
+<!-- Page Title & Editorial Header -->
+<div class="max-w-[760px] mb-space-lg lg:mb-space-xl">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm tracking-widest uppercase mb-space-xs">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+        Pengaturan Akun &amp; Privasi
+      </div>
+<h1 class="font-headline-display text-headline-display tracking-tight text-on-surface">
+<span class="text-primary-container">Profil</span> Siswa
+      </h1>
+<p class="font-body-lg text-body-lg text-secondary mt-space-xs leading-relaxed">
+        Kelola data diri, foto profil, dan pengaturan privasi tampilan momen di mading sekolah.
+      </p>
+</div>
+<!-- Main Content Container with Asymmetrical Balance -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- Primary Card: Profil Siswa (Max 760px equivalent in 8 cols or centered block) -->
+<div class="lg:col-span-8 flex flex-col">
+<div class="bg-surface-container-lowest rounded-[20px] rounded-tr-[48px] shadow-[0_4px_24px_rgba(28,28,30,0.06),0_1px_3px_rgba(28,28,30,0.02)] p-space-md sm:p-space-lg lg:p-space-xl relative overflow-hidden">
+<!-- Subtle Top Accent Ribbon for Post Identity -->
+<div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary-container via-primary to-primary-fixed"></div>
+<!-- Section 1: Avatar & Identity Photo -->
+<div class="flex flex-col sm:flex-row items-start sm:items-center gap-space-md sm:gap-space-lg pb-space-lg">
+<div class="relative group">
+<!-- Avatar Circle 88px -->
+<div class="w-[88px] h-[88px] rounded-full p-1 bg-surface-container-lowest shadow-[0_4px_12px_rgba(229,35,75,0.18)]">
+<div class="w-full h-full rounded-full bg-gradient-to-br from-primary-fixed to-primary-container flex items-center justify-center text-on-primary font-headline-md text-headline-md select-none overflow-hidden relative">
+<span class="tracking-wider">RK</span>
+<div class="absolute inset-0 bg-on-surface/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-white text-[24px]">photo_camera</span>
+</div>
+</div>
+</div>
+<span class="absolute bottom-0 right-0 bg-tertiary text-on-tertiary p-1 rounded-full shadow-sm flex items-center justify-center" title="Siswa Aktif Terverifikasi">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex flex-wrap items-center gap-space-xs mb-space-xs">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Rina Kartika</h2>
+<span class="bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm px-2.5 py-0.5 rounded-full">
+                  Siswa Aktif
+                </span>
+</div>
+<p class="font-body-sm text-body-sm text-secondary mb-space-sm">
+                Foto ini akan terpajang saat karyamu terbit di rubrik mading mingguan.
+              </p>
+<div class="flex flex-wrap items-center gap-space-sm">
+<label class="cursor-pointer inline-flex items-center gap-2 bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface font-label-md text-label-md px-3.5 py-2 rounded-lg shadow-sm" for="foto-input">
+<span class="material-symbols-outlined text-primary-container text-[18px]">add_a_photo</span>
+<span>Ganti Foto</span>
+<input accept="image/png, image/jpeg" class="hidden" id="foto-input" type="file"/>
+</label>
+<span class="font-body-sm text-body-sm text-secondary text-xs">
+                  Format JPG, PNG maks. 2 MB
+                </span>
+</div>
+</div>
+</div>
+<!-- Divider -->
+<div class="h-px w-full bg-surface-container mb-space-lg"></div>
+<!-- Section 2: Form Data Identitas Siswa -->
+<form class="space-y-space-md" id="form-profil" onsubmit="event.preventDefault();">
+<!-- Nama Lengkap -->
+<div class="space-y-1.5">
+<label class="block font-label-md text-label-md text-on-surface" for="nama-lengkap">
+                Nama Lengkap <span class="text-primary-container">*</span>
+</label>
+<div class="relative">
+<input class="w-full h-11 px-3.5 bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-lg shadow-sm outline-none focus:ring-2 focus:ring-primary-container transition-all" id="nama-lengkap" placeholder="Masukkan nama lengkap" required="" type="text" value="Rina Kartika"/>
+</div>
+<p class="font-body-sm text-body-sm text-secondary text-xs">Sesuai dengan nama sah yang tertera di buku induk siswa.</p>
+</div>
+<!-- Nama Panggilan -->
+<div class="space-y-1.5">
+<label class="block font-label-md text-label-md text-on-surface" for="nama-panggilan">
+                Nama Panggilan
+              </label>
+<input class="w-full h-11 px-3.5 bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-lg shadow-sm outline-none focus:ring-2 focus:ring-primary-container transition-all" id="nama-panggilan" placeholder="Nama sapaan akrab" type="text" value="Rina"/>
+<p class="font-body-sm text-body-sm text-secondary text-xs">Nama ini akan digunakan pada sapaan hangat di rubrik Keluh Kesan.</p>
+</div>
+<!-- Grid 2 Kolom: Kelas & NIS -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md pt-space-xs">
+<!-- Kelas -->
+<div class="space-y-1.5">
+<label class="block font-label-md text-label-md text-on-surface" for="kelas-siswa">
+                  Kelas <span class="text-primary-container">*</span>
+</label>
+<div class="relative">
+<select class="w-full h-11 px-3.5 pr-8 bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-lg shadow-sm outline-none focus:ring-2 focus:ring-primary-container transition-all appearance-none cursor-pointer" id="kelas-siswa">
+<option value="X IPA 1">X IPA 1</option>
+<option value="X IPA 2">X IPA 2</option>
+<option value="XI IPA 1">XI IPA 1</option>
+<option selected="" value="XI IPA 2">XI IPA 2</option>
+<option value="XI IPS 1">XI IPS 1</option>
+<option value="XI IPS 2">XI IPS 2</option>
+<option value="XII IPA 1">XII IPA 1</option>
+<option value="XII IPS 1">XII IPS 1</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-secondary text-[20px]">
+                    keyboard_arrow_down
+                  </span>
+</div>
+</div>
+<!-- NIS (Read Only) -->
+<div class="space-y-1.5">
+<div class="flex items-center justify-between">
+<label class="block font-label-md text-label-md text-on-surface" for="nis-siswa">
+                    Nomor Induk Siswa (NIS)
+                  </label>
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm text-secondary bg-surface-container px-2 py-0.5 rounded">
+<span class="material-symbols-outlined text-[12px]">lock</span>
+                    Terkunci
+                  </span>
+</div>
+<div class="relative">
+<input class="w-full h-11 px-3.5 bg-surface-container-high/60 text-secondary font-body-md text-body-md rounded-lg cursor-not-allowed select-none outline-none shadow-inner" id="nis-siswa" readonly="" type="text" value="24108849"/>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-secondary/60 text-[18px]">
+                    lock
+                  </span>
+</div>
+<p class="font-body-sm text-body-sm text-secondary text-xs">Data diverifikasi oleh Tata Usaha Sekolah.</p>
+</div>
+</div>
+<!-- Email Sekolah Terverifikasi -->
+<div class="space-y-1.5 pt-space-xs">
+<div class="flex items-center justify-between">
+<label class="block font-label-md text-label-md text-on-surface" for="email-sekolah">
+                  Email Sekolah (@belajar.id)
+                </label>
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm text-tertiary bg-tertiary-fixed/30 px-2 py-0.5 rounded">
+<span class="material-symbols-outlined text-[13px]">mark_email_read</span>
+                  Terverifikasi
+                </span>
+</div>
+<div class="relative">
+<div class="absolute left-3.5 top-1/2 -translate-y-1/2 text-secondary flex items-center">
+<span class="material-symbols-outlined text-[18px]">school</span>
+</div>
+<input class="w-full h-11 pl-10 pr-3.5 bg-surface-container-high/60 text-secondary font-body-md text-body-md rounded-lg cursor-not-allowed select-none outline-none" id="email-sekolah" readonly="" type="email" value="rina.kartika@siswa.belajar.id"/>
+</div>
+<p class="font-body-sm text-body-sm text-secondary text-xs">Akun SSO belajar.id terhubung otomatis ke sistem mading.</p>
+</div>
+<!-- Separator -->
+<div class="pt-space-md">
+<div class="h-px w-full bg-surface-container"></div>
+</div>
+<!-- Section 3: Pengaturan Tanggal Lahir & Privasi Kalender -->
+<div class="space-y-space-md pt-space-xs">
+<div class="flex items-start justify-between gap-space-sm">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">
+                    Pengaturan Momen &amp; Privasi Kalender
+                  </h3>
+<p class="font-body-sm text-body-sm text-secondary mt-1">
+                    Standar perlindungan data pribadi dan keikutsertaan dalam Kalender Momen sekolah.
+                  </p>
+</div>
+<span class="hidden sm:inline-flex p-2 rounded-xl bg-primary-fixed/40 text-primary-container">
+<span class="material-symbols-outlined text-[24px]">cake</span>
+</span>
+</div>
+<!-- Input Tanggal & Bulan Lahir -->
+<div class="space-y-1.5">
+<label class="block font-label-md text-label-md text-on-surface">
+                  Hari &amp; Bulan Kelahiran
+                </label>
+<div class="grid grid-cols-2 gap-space-sm">
+<!-- Tanggal -->
+<div class="relative">
+<select class="w-full h-11 px-3.5 pr-8 bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-lg shadow-sm outline-none focus:ring-2 focus:ring-primary-container transition-all appearance-none cursor-pointer" id="tgl-lahir">
+<option value="1">1</option>
+<option value="2">2</option>
+<option value="15">15</option>
+<option selected="" value="18">18</option>
+<option value="20">20</option>
+<option value="31">31</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-secondary text-[18px]">
+                      unfold_more
+                    </span>
+</div>
+<!-- Bulan -->
+<div class="relative">
+<select class="w-full h-11 px-3.5 pr-8 bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-lg shadow-sm outline-none focus:ring-2 focus:ring-primary-container transition-all appearance-none cursor-pointer" id="bulan-lahir">
+<option value="Januari">Januari</option>
+<option value="Februari">Februari</option>
+<option value="Maret">Maret</option>
+<option value="April">April</option>
+<option value="Mei">Mei</option>
+<option value="Juni">Juni</option>
+<option value="Juli">Juli</option>
+<option selected="" value="Agustus">Agustus</option>
+<option value="September">September</option>
+<option value="Oktober">Oktober</option>
+<option value="November">November</option>
+<option value="Desember">Desember</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-secondary text-[18px]">
+                      unfold_more
+                    </span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 text-xs text-secondary mt-1">
+<span class="material-symbols-outlined text-[14px] text-tertiary">info</span>
+<span>(Hanya tanggal dan bulan yang digunakan untuk ucapan di Kalender Momen sekolah. Tahun kelahiran disimpan aman dan dirahasiakan).</span>
+</div>
+</div>
+<!-- Kartu Sorotan Privasi Merah Muda Pesta (Ulang Tahun Tint) -->
+<div class="bg-primary-fixed/30 rounded-[16px] p-space-md sm:p-space-lg shadow-sm">
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex-1">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary-container text-[20px]">celebration</span>
+<label class="font-headline-sm text-[16px] leading-[22px] text-on-surface cursor-pointer select-none" for="toggle-bday">
+                        Tampilkan ulang tahun saya di Kalender Momen
+                      </label>
+</div>
+<p class="font-body-sm text-body-sm text-secondary mt-2 leading-relaxed">
+                      Jika aktif, hanya nama depan, kelas, dan tanggal lahirmu yang tampil di kalender sekolah agar teman sekelas bisa mengirimkan kartu ucapan. Tahun lahir tidak pernah ditampilkan demi keamanan privasi data siswa.
+                    </p>
+</div>
+<!-- Switch Toggle Control -->
+<div class="pt-0.5">
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" id="toggle-bday" type="checkbox"/>
+<div class="w-12 h-6 bg-surface-dim peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container shadow-inner"></div>
+</label>
+</div>
+</div>
+<!-- Privacy Ethics Badge -->
+<div class="mt-space-md pt-space-sm flex flex-wrap items-center gap-2 text-xs font-label-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-tertiary text-[16px]" style="font-variation-settings: 'FILL' 1;">security</span>
+<span>Privasi Terproteksi: Sesuai Panduan Etik &amp; Keamanan Data Digital Sekolah</span>
+</div>
+</div>
+</div>
+<!-- Action Buttons Bar -->
+<div class="pt-space-lg flex flex-col-reverse sm:flex-row items-center justify-between gap-space-md">
+<button class="w-full sm:w-auto px-space-lg h-11 rounded-lg bg-transparent hover:bg-surface-container transition-colors font-label-md text-label-md text-on-surface" id="btn-reset" type="button">
+                Reset Perubahan
+              </button>
+<div class="flex items-center gap-space-sm w-full sm:w-auto">
+<button class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md h-11 px-space-xl rounded-lg shadow-md hover:shadow-lg transition-all active:scale-[0.98]" id="btn-simpan" type="submit">
+<span class="material-symbols-outlined text-[18px]">save</span>
+<span>Simpan Perubahan</span>
+</button>
+</div>
+</div>
+<!-- Footer Account Links -->
+<div class="pt-space-lg">
+<div class="h-px w-full bg-surface-container"></div>
+<div class="pt-space-md flex flex-wrap items-center justify-between gap-space-sm">
+<p class="font-body-sm text-body-sm text-secondary text-xs">
+                  Terakhir diperbarui: 14 Februari 2026, 09:30 WIB
+                </p>
+<button class="inline-flex items-center gap-1.5 text-xs font-label-sm text-error hover:text-primary transition-colors py-1 px-2 rounded-md hover:bg-error-container/30" type="button">
+<span class="material-symbols-outlined text-[16px]">logout</span>
+                  Keluar dari Akun
+                </button>
+</div>
+</div>
+</form>
+</div>
+</div>
+<!-- Right Editorial Sidebar: Tangible Paper Elements & Activity Summary -->
+<div class="lg:col-span-4 flex flex-col gap-space-md">
+<!-- Pinned Note Card: Kalender Momen Preview -->
+<div class="bg-surface-container-lowest rounded-[20px] p-space-md lg:p-space-lg shadow-sm relative overflow-hidden">
+<!-- Paper Clip / Pin Mockup -->
+<div class="flex items-center justify-between mb-space-sm">
+<span class="bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+              Pratinjau Mading
+            </span>
+<span class="material-symbols-outlined text-secondary text-[20px]">push_pin</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mb-1">
+            Kartu Kalender Teman
+          </h4>
+<p class="font-body-sm text-body-sm text-secondary mb-space-md text-xs leading-relaxed">
+            Beginilah tampilan namamu di Kalender Momen saat hari ulang tahunmu tiba:
+          </p>
+<!-- Mockup Mini Card -->
+<div class="bg-primary-fixed/20 p-space-sm rounded-xl transition-all" id="preview-kartu">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-full bg-primary-container text-white flex items-center justify-center font-bold text-sm shadow-sm">
+                RK
+              </div>
+<div class="flex-1 min-w-0">
+<p class="font-label-md text-label-md text-on-surface truncate" id="preview-nama">
+                  Rina Kartika
+                </p>
+<p class="font-body-sm text-body-sm text-secondary text-xs" id="preview-kelas">
+                  XI IPA 2 • 18 Agustus
+                </p>
+</div>
+<span class="material-symbols-outlined text-primary-container text-[18px]">celebration</span>
+</div>
+<div class="mt-2 pt-2 bg-surface-container-lowest/60 rounded p-1.5 text-[11px] text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px] text-tertiary">mail</span>
+<span>Teman sekolah dapat menitipkan pesan ucapan</span>
+</div>
+</div>
+</div>
+<!-- Secondary Card: Kontribusi Mading Siswa -->
+<div class="bg-surface-container-lowest rounded-[20px] p-space-md lg:p-space-lg shadow-sm">
+<h4 class="font-headline-sm text-headline-sm text-on-surface mb-1">
+            Statistik Karya Rina
+          </h4>
+<p class="font-body-sm text-body-sm text-secondary mb-space-md text-xs">
+            Aktivitas tulisan dan apresiasi yang telah terbit di edisi cetak digital.
+          </p>
+<div class="grid grid-cols-2 gap-space-sm mb-space-md">
+<div class="bg-surface-container-low p-space-sm rounded-xl">
+<div class="flex items-center gap-1.5 text-secondary mb-1">
+<span class="material-symbols-outlined text-[16px] text-primary-container">article</span>
+<span class="text-xs font-label-sm">Karya Terbit</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface">4</span>
+<span class="text-[11px] text-secondary block mt-0.5">2 Puisi, 2 Esai</span>
+</div>
+<div class="bg-surface-container-low p-space-sm rounded-xl">
+<div class="flex items-center gap-1.5 text-secondary mb-1">
+<span class="material-symbols-outlined text-[16px] text-tertiary">favorite</span>
+<span class="text-xs font-label-sm">Apresiasi</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface">128</span>
+<span class="text-[11px] text-secondary block mt-0.5">Stiker &amp; Hati</span>
+</div>
+</div>
+<a class="inline-flex items-center justify-between w-full p-2.5 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors text-xs font-label-md text-on-surface" data-path="karya" href="#">
+<span>Lihat Semua Karyaku di Mading</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</a>
+</div>
+<!-- Help / Support OSIS Info Pin -->
+<div class="bg-surface-container-low rounded-[20px] p-space-md text-xs text-secondary leading-relaxed">
+<div class="flex items-center gap-2 font-label-sm text-on-surface mb-1">
+<span class="material-symbols-outlined text-primary-container text-[18px]">help</span>
+<span>Butuh Koreksi Data Induk?</span>
+</div>
+          Jika ada kesalahan pada NIS atau penulisan nama sah, silakan hubungi tim Redaksi OSIS atau staf Tata Usaha di Gedung A.
+        </div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  (function initProfilePage() {
+    const namaInput = document.getElementById('nama-lengkap');
+    const kelasInput = document.getElementById('kelas-siswa');
+    const tglInput = document.getElementById('tgl-lahir');
+    const bulanInput = document.getElementById('bulan-lahir');
+    const toggleBday = document.getElementById('toggle-bday');
+
+    const previewNama = document.getElementById('preview-nama');
+    const previewKelas = document.getElementById('preview-kelas');
+    const previewKartu = document.getElementById('preview-kartu');
+    const btnSimpan = document.getElementById('btn-simpan');
+    const btnReset = document.getElementById('btn-reset');
+    const fotoInput = document.getElementById('foto-input');
+
+    // Dynamic Live Preview Synchronization
+    function updatePreview() {
+      if (previewNama && namaInput) {
+        previewNama.textContent = namaInput.value || 'Nama Siswa';
+      }
+      if (previewKelas && kelasInput && tglInput && bulanInput) {
+        previewKelas.textContent = `${kelasInput.value} • ${tglInput.value} ${bulanInput.value}`;
+      }
+      if (previewKartu && toggleBday) {
+        if (toggleBday.checked) {
+          previewKartu.style.opacity = '1';
+          previewKartu.style.pointerEvents = 'auto';
+        } else {
+          previewKartu.style.opacity = '0.4';
+          previewKartu.style.pointerEvents = 'none';
+        }
+      }
+    }
+
+    if (namaInput) namaInput.addEventListener('input', updatePreview);
+    if (kelasInput) kelasInput.addEventListener('change', updatePreview);
+    if (tglInput) tglInput.addEventListener('change', updatePreview);
+    if (bulanInput) bulanInput.addEventListener('change', updatePreview);
+    if (toggleBday) toggleBday.addEventListener('change', updatePreview);
+
+    // Reset interaction
+    if (btnReset) {
+      btnReset.addEventListener('click', function() {
+        if (namaInput) namaInput.value = 'Rina Kartika';
+        const namaPanggilan = document.getElementById('nama-panggilan');
+        if (namaPanggilan) namaPanggilan.value = 'Rina';
+        if (kelasInput) kelasInput.value = 'XI IPA 2';
+        if (tglInput) tglInput.value = '18';
+        if (bulanInput) bulanInput.value = 'Agustus';
+        if (toggleBday) toggleBday.checked = true;
+        updatePreview();
+      });
+    }
+
+    // Save Toast Simulation
+    if (btnSimpan) {
+      btnSimpan.addEventListener('click', function() {
+        const originalText = btnSimpan.innerHTML;
+        btnSimpan.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">refresh</span> Tersimpan!';
+        btnSimpan.classList.add('bg-tertiary');
+        setTimeout(() => {
+          btnSimpan.innerHTML = originalText;
+          btnSimpan.classList.remove('bg-tertiary');
+        }, 1800);
+      });
+    }
+
+    // Upload notification mockup
+    if (fotoInput) {
+      fotoInput.addEventListener('change', function(e) {
+        if (e.target.files && e.target.files[0]) {
+          alert('Foto profil "' + e.target.files[0].name + '" berhasil dipilih.');
+        }
+      });
+    }
+
+    updatePreview();
+  })();
+</script></main><footer class="w-full bg-surface-container-low py-space-xl"><div class="max-w-[1200px] mx-auto px-margin-mobile lg:px-margin flex flex-col md:flex-row items-center justify-between gap-space-md"><div class="flex flex-wrap items-center justify-center gap-space-lg"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="tentang-mading" href="#">Tentang Mading</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="tata-tertib-unggahan" href="#">Tata Tertib Unggahan</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="hubungi-osis" href="#">Hubungi OSIS</a></div><p class="font-body-sm text-body-sm text-on-surface-variant">© 2026 Mading Siswa</p></div></footer></body></html>
