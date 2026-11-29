@@ -32,7 +32,6 @@ type BkTab = 'sensitif' | 'kurasi-publik';
 
 export function BkDashboardPage() {
   const {
-    currentUser,
     artworks,
     aspirations,
     hasBkAccess,
@@ -115,20 +114,7 @@ export function BkDashboardPage() {
             Ruang khusus Bimbingan Konseling untuk menindaklanjuti keluh kesah sensitif/pribadi siswa dengan privasi tinggi serta membantu kurasi persetujuan konten mading bila diperlukan.
           </p>
 
-          {!currentUser && (
-            <div className="p-3.5 rounded-xl bg-error-container/50 text-error text-xs font-medium flex flex-col gap-2.5">
-              <span>Masuk ke akunmu terlebih dahulu sebelum membuka Dashboard Guru BK.</span>
-              <button
-                type="button"
-                onClick={() => navigate('masuk')}
-                className="self-start min-h-[38px] px-4 py-1.5 rounded-lg bg-primary-container text-white text-xs font-bold cursor-pointer"
-              >
-                Masuk Akun Terlebih Dahulu
-              </button>
-            </div>
-          )}
-
-          {!isBkConfigured && currentUser && (
+          {!isBkConfigured && (
             <div className="p-3.5 rounded-xl bg-amber-50 text-amber-900 text-xs leading-relaxed">
               Kata sandi Guru BK belum ditetapkan. Buat kata sandi awal minimal 6 karakter yang hanya diketahui oleh Guru BK SMK BM AL IKHLAS.
             </div>
@@ -138,10 +124,6 @@ export function BkDashboardPage() {
             onSubmit={async (e) => {
               e.preventDefault();
               setGateError(null);
-              if (!currentUser) {
-                setGateError('Silakan masuk akun terlebih dahulu.');
-                return;
-              }
               if (!isBkConfigured) {
                 if (gatePassword.trim().length < 6) {
                   setGateError('Kata sandi Guru BK minimal 6 karakter.');

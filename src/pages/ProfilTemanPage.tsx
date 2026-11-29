@@ -64,21 +64,6 @@ export function ProfilTemanPage() {
   const [warmMessage, setWarmMessage] = useState('');
   useGsapScrollContainers(pageRef, [categoryFilter, friend?.id || 'none', canViewTarget]);
 
-  const filteredArtworks = useMemo(() => {
-    if (categoryFilter === 'all') return friendArtworks;
-    return friendArtworks.filter((a) => a.category === categoryFilter);
-  }, [friendArtworks, categoryFilter]);
-
-  const totalLikes = friendArtworks.reduce((sum, a) => sum + a.likes, 0);
-
-  const categoriesAvailable = useMemo(() => {
-    const counts = new Map<string, number>();
-    friendArtworks.forEach((a) => {
-      counts.set(a.category, (counts.get(a.category) || 0) + 1);
-    });
-    return Array.from(counts.entries());
-  }, [friendArtworks]);
-
   if (!canViewTarget || !friend) {
     return (
       <div className="max-w-[560px] mx-auto px-4 py-16">
@@ -112,6 +97,21 @@ export function ProfilTemanPage() {
       </div>
     );
   }
+
+  const filteredArtworks = useMemo(() => {
+    if (categoryFilter === 'all') return friendArtworks;
+    return friendArtworks.filter((a) => a.category === categoryFilter);
+  }, [friendArtworks, categoryFilter]);
+
+  const totalLikes = friendArtworks.reduce((sum, a) => sum + a.likes, 0);
+
+  const categoriesAvailable = useMemo(() => {
+    const counts = new Map<string, number>();
+    friendArtworks.forEach((a) => {
+      counts.set(a.category, (counts.get(a.category) || 0) + 1);
+    });
+    return Array.from(counts.entries());
+  }, [friendArtworks]);
 
   const handleCopyProfile = () => {
     navigator.clipboard?.writeText(window.location.href).catch(() => {});

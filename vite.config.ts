@@ -20,7 +20,6 @@ export default defineConfig(() => {
           'sw-push.js',
         ],
         manifest: {
-          id: '/',
           name: 'Mading SMK BM AL IKHLAS',
           short_name: 'Mading SMKB',
           description:
@@ -37,19 +36,17 @@ export default defineConfig(() => {
               src: '/pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
-              purpose: 'any',
             },
             {
               src: '/pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
-              purpose: 'any',
             },
             {
               src: '/pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
-              purpose: 'maskable',
+              purpose: 'any maskable',
             },
           ],
         },
@@ -57,8 +54,7 @@ export default defineConfig(() => {
           importScripts: ['/sw-push.js'],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//, /^\/@vite/, /^\/src\//, /^\/assets\//],
-          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          navigateFallbackDenylist: [/^\/api\//],
         },
         devOptions: {
           enabled: true,

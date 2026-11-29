@@ -173,20 +173,7 @@ export function ModerasiOsisPage() {
             mengkurasi karya yang telah disetujui Guru Pembina. Masukkan kata sandi akses OSIS untuk melanjutkan.
           </p>
 
-          {!currentUser && (
-            <div className="p-3.5 rounded-xl bg-error-container/50 text-error text-xs font-medium flex flex-col gap-2.5">
-              <span>Masuk ke akunmu terlebih dahulu sebelum membuka Panel Moderasi OSIS.</span>
-              <button
-                type="button"
-                onClick={() => navigate('masuk')}
-                className="self-start min-h-[38px] px-4 py-1.5 rounded-lg bg-primary-container text-white text-xs font-bold cursor-pointer"
-              >
-                Masuk Akun Terlebih Dahulu
-              </button>
-            </div>
-          )}
-
-          {!isOsisConfigured && currentUser && (
+          {!isOsisConfigured && (
             <div className="p-3.5 rounded-xl bg-amber-50 text-amber-900 text-xs leading-relaxed">
               Kata sandi Panel OSIS belum ditetapkan. Buat kata sandi awal minimal 6 karakter yang hanya diketahui pengurus OSIS resmi.
             </div>
@@ -196,10 +183,6 @@ export function ModerasiOsisPage() {
             onSubmit={async (e) => {
               e.preventDefault();
               setGateError(null);
-              if (!currentUser) {
-                setGateError('Silakan masuk akun terlebih dahulu.');
-                return;
-              }
               if (!isOsisConfigured) {
                 if (gateCode.trim().length < 6) {
                   setGateError('Kata sandi minimal 6 karakter.');

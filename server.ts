@@ -875,9 +875,6 @@ function getValidGoogleClientId(): string {
         }
         user.googleEmail = cleanEmail;
         user.ipAddress = getClientIp(req);
-        if (platformMode === 'APK' || platformMode === 'Web') {
-          user.platformMode = platformMode;
-        }
         if (tokenInfo.picture && !user.avatarUrl) user.avatarUrl = tokenInfo.picture;
       }
 
@@ -1757,62 +1754,27 @@ function getValidGoogleClientId(): string {
       return;
     }
     const rows = Array.isArray(req.body?.rows) ? req.body.rows : [];
-    const existingEmails = new Set(db.users.map((u) => u.email.toLowerCase()));
-    const existingNis = new Set(db.users.map((u) => u.nis.toLowerCase()).filter(Boolean));
-    const imported: StoredUser[] = [];
-    let skipped = 0;
-
-    rows.forEach(
+    const imported: StoredUser[] = rows.map(
       (
-        row: {
-          name: string;
-          nis: string;
-          classGrade: string;
-          email: string;
-          birthDay: string;
-          birthMonth: string;
-          role?: UserRole;
-        },
+        row: { name: string; nis: string; classGrade: string; email: string; birthDay: string; birthMonth: string },
         idx: number
       ) => {
         const cleanName = String(row.name || `Siswa ${idx + 1}`).trim();
-        const cleanNis = String(row.nis || '').trim();
-        const cleanEmail = String(row.email || '').trim().toLowerCase();
-        if ((cleanEmail && existingEmails.has(cleanEmail)) || (cleanNis && existingNis.has(cleanNis.toLowerCase()))) {
-          skipped += 1;
-          return;
-        }
-        if (cleanEmail) existingEmails.add(cleanEmail);
-        if (cleanNis) existingNis.add(cleanNis.toLowerCase());
-
-        const validRole: UserRole =
-          row.role === 'osis' || row.role === 'pembina' || row.role === 'bk' ? row.role : 'siswa';
-        const cleanClass = String(row.classGrade || 'TJKT').trim();
-        const parts = cleanName.split(/\s+/).filter(Boolean);
+        const parts = cleanName.split(/\s+/);
         const initials =
           parts.length >= 2
             ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
             : cleanName.slice(0, 2).toUpperCase();
-        const roleLabel =
-          validRole === 'pembina'
-            ? 'Guru Pembina'
-            : validRole === 'osis'
-            ? 'Pengurus OSIS'
-            : validRole === 'bk'
-            ? 'Guru BK'
-            : `Siswa ${cleanClass}`;
-
-        imported.push({
-          id: `imp-${Date.now()}-${idx}-${crypto.randomBytes(2).toString('hex')}`,
+        return {
+          id: `imp-${Date.now()}-${idx}`,
           name: cleanName,
           nickname: parts[0] || cleanName,
-          username: cleanEmail ? cleanEmail.split('@')[0] : cleanNis || `user${Date.now()}${idx}`,
-          nis: cleanNis,
-          email: cleanEmail,
-          classGrade: cleanClass,
-          role: validRole,
-          roleTitle: roleLabel,
-          bio: 'Warga sekolah SMK BM AL IKHLAS.',
+          nis: String(row.nis || ''),
+          email: String(row.email || '').toLowerCase(),
+          classGrade: String(row.classGrade || 'TJKT'),
+          role: 'siswa',
+          roleTitle: 'Siswa Terdaftar (Impor CSV)',
+          bio: 'Siswa aktif SMK BM AL IKHLAS.',
           birthDay: String(row.birthDay || '15'),
           birthMonth: String(row.birthMonth || 'November'),
           birthdayOptIn: true,
@@ -1820,19 +1782,12 @@ function getValidGoogleClientId(): string {
           isNewStudent: true,
           avatarInitials: initials,
           notificationSettings: { ...DEFAULT_NOTIFICATION_SETTINGS },
-        });
+        };
       }
     );
-
-    if (imported.length > 0) {
-      db.users.unshift(...imported);
-      saveDb();
-    }
-    res.json({
-      count: imported.length,
-      skipped,
-      state: buildScopedState(req.session, req.sessionUser),
-    });
+    db.users.unshift(...imported);
+    saveDb();
+    res.json({ count: imported.length, state: buildScopedState(req.session, req.sessionUser) });
   });
 
   app.put('/api/admin/policy', requireAuth, (req: AuthedRequest, res) => {

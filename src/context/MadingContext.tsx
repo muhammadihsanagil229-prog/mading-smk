@@ -258,75 +258,29 @@ interface MadingContextValue {
       email: string;
       birthDay: string;
       birthMonth: string;
-      role?: UserRole;
     }>
-  ) => Promise<boolean>;
+  ) => Promise<void>;
   addStudentManual: (payload: {
     name: string;
     nis: string;
     classGrade: string;
     email: string;
     role: UserRole;
-  }) => Promise<boolean>;
+  }) => Promise<void>;
   updatePolicy: (limit: number, autoFilter: boolean) => Promise<void>;
 }
 
 const MadingContext = createContext<MadingContextValue | null>(null);
 
 const PRIVATE_STUDENT_ROUTES: AppRoute[] = ['profil', 'karya-saya', 'unggah-karya'];
-const AUTH_TOKEN_STORAGE_KEY = 'mading_auth_token';
-
-function isValidGoogleClientId(candidate?: string | null): boolean {
-  if (!candidate) return false;
-  const trimmed = candidate.trim();
-  return (
-    Boolean(trimmed) &&
-    !trimmed.startsWith('YOUR_') &&
-    !trimmed.startsWith('MY_') &&
-    trimmed.endsWith('.apps.googleusercontent.com')
-  );
-}
-
-function detectPlatformMode(): 'Web' | 'APK' {
-  if (typeof window === 'undefined') return 'Web';
-  const isStandalone =
-    window.matchMedia?.('(display-mode: standalone)').matches ||
-    (window.navigator as unknown as { standalone?: boolean }).standalone === true ||
-    document.referrer.startsWith('android-app://');
-  return isStandalone ? 'APK' : 'Web';
-}
-
-function readStoredToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    return window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function persistStoredToken(token: string | null): void {
-  if (typeof window === 'undefined') return;
-  try {
-    if (token) {
-      window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
-    } else {
-      window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
-    }
-  } catch {
-    // Ignore storage quota or private mode restrictions
-  }
-}
 
 export function MadingProvider({ children }: { children: React.ReactNode }) {
-  const initialTokenRef = useRef<string | null>(readStoredToken());
   const [route, setRoute] = useState<AppRoute>('masuk');
-  const [authToken, setAuthToken] = useState<string | null>(initialTokenRef.current);
+  const [authToken, setAuthToken] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(false);
-  const [googleClientId, setGoogleClientId] = useState<string>(() => {
-    const envId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
-    return isValidGoogleClientId(envId) ? envId.trim() : '';
-  });
+  const [googleClientId, setGoogleClientId] = useState<string>(
+    import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
+  );
 
   const [currentUser, setCurrentUser] = useState<StudentUser | null>(null);
   const [users, setUsers] = useState<StudentUser[]>([]);
@@ -459,42 +413,22 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
     const res = await apiFetch<ScopedStatePayload>('/api/mading/state', { method: 'GET' });
     if (res.ok && res.data) {
       applyServerState(res.data);
-      if (authToken && !res.data.currentUser) {
-        persistStoredToken(null);
-        setAuthToken(null);
-      } else if (res.data.currentUser) {
-        setRoute((prev) => (prev === 'masuk' || prev === 'daftar' ? 'beranda' : prev));
-      }
     }
-  }, [apiFetch, applyServerState, authToken]);
+  }, [apiFetch, applyServerState]);
 
   useEffect(() => {
     void refreshState();
     fetch('/api/auth/panel-status')
       .then((r) => r.json())
       .then((data: { googleClientId?: string; osis?: PanelStatusMap['osis']; pembina?: PanelStatusMap['pembina']; bk?: PanelStatusMap['bk'] }) => {
-        setGoogleClientId(isValidGoogleClientId(data.googleClientId) ? data.googleClientId!.trim() : '');
+        if (data.googleClientId) {
+          setGoogleClientId(data.googleClientId);
+        }
         if (data.osis && data.pembina && data.bk) {
           setPanelStatus({ osis: data.osis, pembina: data.pembina, bk: data.bk });
         }
       })
       .catch(() => {});
-  }, [refreshState]);
-
-  // Listen for Service Worker notification clicks in PWA/APK mode
-  useEffect(() => {
-    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
-    const handleSwMessage = (event: MessageEvent) => {
-      if (event.data?.type === 'mading:push-click') {
-        void refreshState();
-        const urlStr = typeof event.data.url === 'string' ? event.data.url : '';
-        if (urlStr.includes('keluh-kesan')) setRoute('keluh-kesan');
-        else if (urlStr.includes('karya-saya')) setRoute('karya-saya');
-        else if (urlStr.includes('bk')) setRoute('bk');
-      }
-    };
-    navigator.serviceWorker.addEventListener('message', handleSwMessage);
-    return () => navigator.serviceWorker.removeEventListener('message', handleSwMessage);
   }, [refreshState]);
 
   // Light polling when logged in so approvals / BK replies reflect automatically
@@ -647,10 +581,7 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
         '/api/auth/register',
         {
           method: 'POST',
-          body: JSON.stringify({
-            ...payload,
-            platformMode: payload.platformMode || detectPlatformMode(),
-          }),
+          body: JSON.stringify(payload),
         },
         null
       );
@@ -659,7 +590,6 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
       }
       initialNotifsHydratedRef.current = false;
       seenNotifIdsRef.current.clear();
-      persistStoredToken(res.data.token);
       setAuthToken(res.data.token);
       applyServerState(res.data.state);
       showToast(`Selamat datang, ${res.data.user.nickname}! Akun pribadimu siap digunakan.`);
@@ -685,7 +615,7 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
           body: JSON.stringify({
             identifier,
             password,
-            platformMode: options?.platformMode || detectPlatformMode(),
+            platformMode: options?.platformMode || 'Web',
           }),
         },
         null
@@ -697,7 +627,6 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
       const nextToken = res.data.token;
       initialNotifsHydratedRef.current = false;
       seenNotifIdsRef.current.clear();
-      persistStoredToken(nextToken);
       setAuthToken(nextToken);
       applyServerState(res.data.state);
 
@@ -748,7 +677,7 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
             credential,
             classGrade: options?.classGrade,
             nis: options?.nis,
-            platformMode: options?.platformMode || detectPlatformMode(),
+            platformMode: options?.platformMode || 'Web',
           }),
         },
         null
@@ -758,7 +687,6 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
       }
       initialNotifsHydratedRef.current = false;
       seenNotifIdsRef.current.clear();
-      persistStoredToken(res.data.token);
       setAuthToken(res.data.token);
       applyServerState(res.data.state);
       showToast(`Masuk sebagai ${res.data.user.nickname} melalui Google!`);
@@ -774,7 +702,6 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
     if (authToken) {
       await apiFetch('/api/auth/logout', { method: 'POST' });
     }
-    persistStoredToken(null);
     setAuthToken(null);
     setCurrentUser(null);
     setUsers([]);
@@ -974,8 +901,7 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
       navigate('masuk');
       return;
     }
-    const res = await apiFetch(`/api/aspirations/${aspirationId}/support`, { method: 'POST' });
-    if (!res.ok && res.error) showToast(res.error, 'error');
+    await apiFetch(`/api/aspirations/${aspirationId}/support`, { method: 'POST' });
   };
 
   const respondAspiration = async (
@@ -1058,11 +984,7 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
 
   const deleteBirthdayWish = async (wishId: string) => {
     const res = await apiFetch(`/api/wishes/${wishId}`, { method: 'DELETE' });
-    if (!res.ok) {
-      showToast(res.error || 'Gagal menghapus ucapan.', 'error');
-      return;
-    }
-    showToast('Ucapan dihapus.', 'info');
+    if (res.ok) showToast('Ucapan dihapus.', 'info');
   };
 
   const addCalendarMoment: MadingContextValue['addCalendarMoment'] = async (payload) => {
@@ -1107,14 +1029,12 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
       method: 'POST',
       body: JSON.stringify({ approve }),
     });
-    if (!res.ok) {
-      showToast(res.error || 'Gagal mengesahkan acara kalender.', 'error');
-      return;
+    if (res.ok) {
+      showToast(
+        approve ? 'Acara kalender disahkan Pembina.' : 'Usulan acara ditolak Pembina.',
+        approve ? 'success' : 'info'
+      );
     }
-    showToast(
-      approve ? 'Acara kalender disahkan Pembina.' : 'Usulan acara ditolak Pembina.',
-      approve ? 'success' : 'info'
-    );
   };
 
   const submitReport = async (reason: string) => {
@@ -1149,11 +1069,7 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
       method: 'POST',
       body: JSON.stringify({ action }),
     });
-    if (!res.ok) {
-      showToast(res.error || 'Gagal memproses laporan.', 'error');
-      return;
-    }
-    showToast('Tindakan laporan diproses.');
+    if (res.ok) showToast('Tindakan laporan diproses.');
   };
 
   const guruConfirmReportDecision = async (reportId: string, approve: boolean) => {
@@ -1161,11 +1077,7 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
       method: 'POST',
       body: JSON.stringify({ approve }),
     });
-    if (!res.ok) {
-      showToast(res.error || 'Gagal mengonfirmasi keputusan laporan.', 'error');
-      return;
-    }
-    showToast(approve ? 'Keputusan laporan disahkan.' : 'Usulan laporan ditolak.', 'info');
+    if (res.ok) showToast(approve ? 'Keputusan laporan disahkan.' : 'Usulan laporan ditolak.', 'info');
   };
 
   const updateProfile = async (updates: Partial<StudentUser>) => {
@@ -1229,44 +1141,26 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
       method: 'PUT',
       body: JSON.stringify({ role }),
     });
-    if (!res.ok) {
-      showToast(res.error || 'Gagal memperbarui peran pengguna.', 'error');
-      return;
-    }
-    showToast('Peran pengguna diperbarui.');
+    if (res.ok) showToast('Peran pengguna diperbarui.');
   };
 
   const toggleStudentActive = async (userId: string) => {
     const res = await apiFetch(`/api/admin/users/${userId}/toggle-active`, {
       method: 'POST',
     });
-    if (!res.ok) {
-      showToast(res.error || 'Gagal memperbarui status akun.', 'error');
-      return;
-    }
-    showToast('Status keaktifan akun diperbarui.', 'info');
+    if (res.ok) showToast('Status keaktifan akun diperbarui.', 'info');
   };
 
   const importStudents: MadingContextValue['importStudents'] = async (rows) => {
-    const res = await apiFetch<{ count: number; skipped?: number }>('/api/admin/users/import', {
+    const res = await apiFetch<{ count: number }>('/api/admin/users/import', {
       method: 'POST',
       body: JSON.stringify({ rows }),
     });
-    if (!res.ok) {
-      showToast(res.error || 'Gagal mengimpor data akun.', 'error');
-      return false;
-    }
-    const addedCount = res.data?.count ?? rows.length;
-    showToast(
-      addedCount > 0
-        ? `${addedCount} data akun berhasil ditambahkan.`
-        : 'Tidak ada data baru ditambahkan (email/NIS sudah terdaftar).'
-    );
-    return true;
+    if (res.ok) showToast(`${res.data?.count || rows.length} data siswa diimpor.`);
   };
 
   const addStudentManual: MadingContextValue['addStudentManual'] = async (payload) => {
-    return importStudents([
+    await importStudents([
       {
         name: payload.name,
         nis: payload.nis,
@@ -1274,7 +1168,6 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
         email: payload.email,
         birthDay: '15',
         birthMonth: 'November',
-        role: payload.role,
       },
     ]);
   };
@@ -1284,11 +1177,7 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
       method: 'PUT',
       body: JSON.stringify({ limit, autoFilter }),
     });
-    if (!res.ok) {
-      showToast(res.error || 'Gagal memperbarui kebijakan mading.', 'error');
-      return;
-    }
-    showToast('Kebijakan mading diperbarui.');
+    if (res.ok) showToast('Kebijakan mading diperbarui.');
   };
 
   const unreadNotificationCount = notifications.filter((n) => !n.isRead).length;

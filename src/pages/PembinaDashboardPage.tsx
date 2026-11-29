@@ -67,7 +67,6 @@ type GuruOversightTab = 'awal-karya' | 'keputusan-osis' | 'semua-keluh-kesan';
 
 export function PembinaDashboardPage() {
   const {
-    currentUser,
     users,
     artworks,
     aspirations,
@@ -250,20 +249,7 @@ export function PembinaDashboardPage() {
             mengesahkan seluruh keputusan OSIS, membaca keluh kesah umum siswa, serta mengelola akun &amp; audit.
           </p>
 
-          {!currentUser && (
-            <div className="p-3.5 rounded-xl bg-error-container/50 text-error text-xs font-medium flex flex-col gap-2.5">
-              <span>Masuk ke akunmu terlebih dahulu sebelum membuka Panel Pembina &amp; Guru.</span>
-              <button
-                type="button"
-                onClick={() => navigate('masuk')}
-                className="self-start min-h-[38px] px-4 py-1.5 rounded-lg bg-primary-container text-white text-xs font-bold cursor-pointer"
-              >
-                Masuk Akun Terlebih Dahulu
-              </button>
-            </div>
-          )}
-
-          {!isPembinaConfigured && currentUser && (
+          {!isPembinaConfigured && (
             <div className="p-3.5 rounded-xl bg-amber-50 text-amber-900 text-xs leading-relaxed">
               Kata sandi Guru Pembina belum ditetapkan. Buat kata sandi awal minimal 6 karakter yang hanya diketahui Guru Pembina resmi.
             </div>
@@ -273,10 +259,6 @@ export function PembinaDashboardPage() {
             onSubmit={async (e) => {
               e.preventDefault();
               setGateError(null);
-              if (!currentUser) {
-                setGateError('Silakan masuk akun terlebih dahulu.');
-                return;
-              }
               if (!isPembinaConfigured) {
                 if (gateCode.trim().length < 6) {
                   setGateError('Kata sandi Pembina minimal 6 karakter.');
@@ -450,59 +432,47 @@ export function PembinaDashboardPage() {
         .filter(Boolean);
       if (lines.length > 1) {
         const parsed = lines.slice(1).map((line, i) => {
-          const cols = line
-            .split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)
-            .map((c) => c.trim().replace(/^"|"$/g, '').trim());
+          const cols = line.split(',').map((c) => c.replace(/^"|"$/g, '').trim());
           const [bDay = '12', bMonth = 'November'] = (cols[4] || '12-November').split('-');
-          const cleanClass = SCHOOL_CLASSES.includes(cols[2]) ? cols[2] : cols[2] || 'TJKT';
           return {
             name: cols[0] || `Siswa Impor ${i + 1}`,
             nis: cols[1] || `${2502000 + i}`,
-            classGrade: cleanClass,
-            email: cols[3] || `siswa${i + 1}@smkbm.sch.id`,
+            classGrade: cols[2] || 'X IPA 1',
+            email: cols[3] || `siswa${i + 1}@siswa.belajar.id`,
             birthDay: bDay,
             birthMonth: bMonth,
           };
         });
         setParsedCsvRows(parsed);
         showToast(`${parsed.length} baris berhasil dibaca dari ${file.name}.`);
-      } else {
-        showToast('Berkas CSV kosong atau tidak memiliki baris data.', 'error');
       }
     };
     reader.readAsText(file);
   };
 
-  const handleConfirmImport = async () => {
+  const handleConfirmImport = () => {
     if (parsedCsvRows.length === 0) {
       showToast('Pilih berkas .CSV terlebih dahulu sebelum mengimpor.', 'error');
       return;
     }
-    const ok = await importStudents(parsedCsvRows);
-    if (ok) {
-      setImportModalOpen(false);
-    }
+    void importStudents(parsedCsvRows);
+    setImportModalOpen(false);
   };
 
-  const handleAddManual = async (e: React.FormEvent) => {
+  const handleAddManual = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newAccName.trim() || !newAccNis.trim()) {
-      showToast('Nama lengkap dan NIS wajib diisi.', 'error');
-      return;
-    }
-    const ok = await addStudentManual({
+    if (!newAccName.trim() || !newAccNis.trim()) return;
+    addStudentManual({
       name: newAccName.trim(),
       nis: newAccNis.trim(),
       classGrade: newAccClass,
-      email: newAccEmail.trim() || `${newAccName.toLowerCase().replace(/\s+/g, '.')}@smkbm.sch.id`,
+      email: newAccEmail.trim() || `${newAccName.toLowerCase().replace(/\s+/g, '.')}@siswa.belajar.id`,
       role: newAccRole,
     });
-    if (ok) {
-      setNewAccName('');
-      setNewAccNis('');
-      setNewAccEmail('');
-      setAddAccountModalOpen(false);
-    }
+    setNewAccName('');
+    setNewAccNis('');
+    setNewAccEmail('');
+    setAddAccountModalOpen(false);
   };
 
   const handleSavePolicy = (e: React.FormEvent) => {
