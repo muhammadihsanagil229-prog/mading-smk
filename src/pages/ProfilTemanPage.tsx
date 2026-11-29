@@ -27,6 +27,8 @@ export function ProfilTemanPage() {
     moments,
     friendProfileId,
     currentUser,
+    hasPembinaAccess,
+    hasBkAccess,
     navigate,
     openDetailModal,
     toggleLikeArtwork,
@@ -35,19 +37,32 @@ export function ProfilTemanPage() {
   } = useMading();
 
   const friend = useMemo(() => {
-    return users.find((u) => u.id === friendProfileId) || users.find((u) => u.id === 'dimas') || users[0];
-  }, [users, friendProfileId]);
+    if (!friendProfileId) return null;
+    return (
+      users.find((u) => u.id === friendProfileId) ||
+      (currentUser && friendProfileId === currentUser.id ? currentUser : null)
+    );
+  }, [users, friendProfileId, currentUser]);
+
+  const canViewTarget = Boolean(
+    currentUser &&
+      friend &&
+      (friend.id === currentUser.id || hasPembinaAccess || hasBkAccess)
+  );
 
   const friendArtworks = useMemo(() => {
+    if (!friend) return [];
     return artworks.filter((a) => a.authorId === friend.id && a.status === 'tayang');
-  }, [artworks, friend.id]);
+  }, [artworks, friend]);
 
   const pageRef = useRef<HTMLDivElement>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [messageModalOpen, setMessageModalOpen] = useState(false);
-  const [senderLabel, setSenderLabel] = useState(`${currentUser.nickname} (${currentUser.classGrade})`);
+  const [senderLabel, setSenderLabel] = useState(
+    currentUser ? `${currentUser.nickname} (${currentUser.classGrade})` : ''
+  );
   const [warmMessage, setWarmMessage] = useState('');
-  useGsapScrollContainers(pageRef, [categoryFilter, friend.id]);
+  useGsapScrollContainers(pageRef, [categoryFilter, friend?.id || 'none', canViewTarget]);
 
   const filteredArtworks = useMemo(() => {
     if (categoryFilter === 'all') return friendArtworks;
@@ -63,6 +78,40 @@ export function ProfilTemanPage() {
     });
     return Array.from(counts.entries());
   }, [friendArtworks]);
+
+  if (!canViewTarget || !friend) {
+    return (
+      <div className="max-w-[560px] mx-auto px-4 py-16">
+        <div className="bg-surface-container-lowest rounded-[24px] p-6 sm:p-8 shadow-lg border border-surface-container text-center flex flex-col items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-error-container text-error flex items-center justify-center">
+            <X className="w-6 h-6" />
+          </div>
+          <h1 className="font-display text-2xl font-extrabold text-on-surface">
+            Profil Siswa Bersifat Pribadi
+          </h1>
+          <p className="text-sm text-secondary leading-relaxed">
+            Sesuai kebijakan privasi SMK BM AL IKHLAS, akun dan profil siswa terisolasi per pemilik dan tidak dapat dibuka atau diintip oleh pengguna lain.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => navigate('beranda')}
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-primary-container text-white text-sm font-bold cursor-pointer"
+            >
+              Kembali ke Beranda
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('karya')}
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm font-bold cursor-pointer"
+            >
+              Jelajahi Galeri Karya
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleCopyProfile = () => {
     navigator.clipboard?.writeText(window.location.href).catch(() => {});

@@ -29,7 +29,7 @@ import {
   User,
   XCircle,
 } from 'lucide-react';
-import { OSIS_ACCESS_CODE, useMading } from '../context/MadingContext';
+import { useMading } from '../context/MadingContext';
 import { ArtworkImage } from '../components/ArtworkImage';
 import { CalendarEventModal } from '../components/CalendarEventModal';
 import { StatsCard } from '../components/StatsCard';
@@ -45,12 +45,15 @@ type ModerationTab = 'karya' | 'keluh-kesan' | 'laporan' | 'riwayat';
 
 export function ModerasiOsisPage() {
   const {
+    currentUser,
     artworks,
     aspirations,
     reports,
     moments,
     hasOsisAccess,
     hasPembinaAccess,
+    panelStatus,
+    claimPanelPassword,
     verifyPanelAccessCode,
     lockPanels,
     openDetailModal,
@@ -65,8 +68,10 @@ export function ModerasiOsisPage() {
 
   const pageRef = useRef<HTMLDivElement>(null);
   const [gateCode, setGateCode] = useState('');
+  const [gateConfirm, setGateConfirm] = useState('');
   const [showGateCode, setShowGateCode] = useState(false);
   const [gateError, setGateError] = useState<string | null>(null);
+  const [gateBusy, setGateBusy] = useState(false);
 
   const [activeTab, setActiveTab] = useState<ModerationTab>('karya');
   useGsapScrollContainers(pageRef, [activeTab, hasOsisAccess, hasPembinaAccess]);
@@ -118,9 +123,13 @@ export function ModerasiOsisPage() {
     );
   }, [artworks]);
 
-  const pendingAspirations = useMemo(() => {
-    return aspirations.filter((a) => !a.officialResponse || a.status === 'menunggu');
+  const osisAspirations = useMemo(() => {
+    return aspirations.filter((a) => !a.isSensitive && a.category !== 'bk');
   }, [aspirations]);
+
+  const pendingAspirations = useMemo(() => {
+    return osisAspirations.filter((a) => !a.officialResponse || a.status === 'menunggu');
+  }, [osisAspirations]);
 
   const openReports = useMemo(() => {
     return reports.filter((r) => r.status === 'terbuka' && !r.proposedAction);
@@ -139,10 +148,12 @@ export function ModerasiOsisPage() {
       .sort((a, b) => a.monthIndex - b.monthIndex || a.day - b.day);
   }, [moments, momentMonthFilter, momentTypeFilter]);
 
+  const isOsisConfigured = panelStatus.osis.configured;
+
   if (!hasOsisAccess && !hasPembinaAccess) {
     return (
-      <div className="max-w-[540px] mx-auto px-4 py-16">
-        <div className="bg-surface-container-lowest rounded-[24px] p-8 shadow-xl border border-surface-container flex flex-col gap-5">
+      <div className="max-w-[540px] mx-auto px-4 py-12 sm:py-16">
+        <div className="bg-surface-container-lowest rounded-[24px] p-6 sm:p-8 shadow-xl border border-surface-container flex flex-col gap-5">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0">
               <Lock className="w-6 h-6" />
@@ -158,83 +169,137 @@ export function ModerasiOsisPage() {
           </div>
 
           <p className="text-sm text-secondary leading-relaxed">
-            Panel OSIS digunakan untuk membaca &amp; menanggapi keluh kesah siswa serta
+            Panel OSIS digunakan untuk membaca &amp; menanggapi keluh kesah umum siswa serta
             mengkurasi karya yang telah disetujui Guru Pembina. Masukkan kata sandi akses OSIS untuk melanjutkan.
           </p>
 
+          {!currentUser && (
+            <div className="p-3.5 rounded-xl bg-error-container/50 text-error text-xs font-medium flex flex-col gap-2.5">
+              <span>Masuk ke akunmu terlebih dahulu sebelum membuka Panel Moderasi OSIS.</span>
+              <button
+                type="button"
+                onClick={() => navigate('masuk')}
+                className="self-start min-h-[38px] px-4 py-1.5 rounded-lg bg-primary-container text-white text-xs font-bold cursor-pointer"
+              >
+                Masuk Akun Terlebih Dahulu
+              </button>
+            </div>
+          )}
+
+          {!isOsisConfigured && currentUser && (
+            <div className="p-3.5 rounded-xl bg-amber-50 text-amber-900 text-xs leading-relaxed">
+              Kata sandi Panel OSIS belum ditetapkan. Buat kata sandi awal minimal 6 karakter yang hanya diketahui pengurus OSIS resmi.
+            </div>
+          )}
+
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              const res = verifyPanelAccessCode(gateCode, 'osis', 'moderasi-osis');
+              setGateError(null);
+              if (!currentUser) {
+                setGateError('Silakan masuk akun terlebih dahulu.');
+                return;
+              }
+              if (!isOsisConfigured) {
+                if (gateCode.trim().length < 6) {
+                  setGateError('Kata sandi minimal 6 karakter.');
+                  return;
+                }
+                if (gateCode !== gateConfirm) {
+                  setGateError('Konfirmasi kata sandi tidak sama.');
+                  return;
+                }
+                setGateBusy(true);
+                const res = await claimPanelPassword('osis', gateCode, 'moderasi-osis');
+                setGateBusy(false);
+                if (!res.ok) setGateError(res.error || 'Gagal menetapkan kata sandi OSIS.');
+                return;
+              }
+              if (!gateCode.trim()) {
+                setGateError('Masukkan kata sandi akses OSIS.');
+                return;
+              }
+              setGateBusy(true);
+              const res = await verifyPanelAccessCode(gateCode, 'osis', 'moderasi-osis');
+              setGateBusy(false);
               if (!res.ok) setGateError(res.error || 'Kata sandi akses tidak sesuai.');
             }}
             className="flex flex-col gap-3"
           >
             <div>
               <label className="text-xs font-bold text-on-surface block mb-1.5" htmlFor="osis-gate-code">
-                Kata Sandi Akses OSIS
+                {isOsisConfigured ? 'Kata Sandi Akses OSIS' : 'Buat Kata Sandi Akses OSIS'}
               </label>
               <div className="relative">
                 <KeyRound className="w-4 h-4 text-secondary absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   id="osis-gate-code"
                   type={showGateCode ? 'text' : 'password'}
+                  required
                   value={gateCode}
                   onChange={(e) => {
                     setGateCode(e.target.value);
                     if (gateError) setGateError(null);
                   }}
-                  placeholder="Masukkan kode akses panel OSIS..."
+                  placeholder="Masukkan kata sandi panel OSIS..."
                   className="w-full h-11 pl-10 pr-11 rounded-xl bg-surface-container-low focus:bg-surface-container-lowest text-sm focus:outline-none focus:ring-2 focus:ring-primary-container"
                 />
                 <button
                   type="button"
                   onClick={() => setShowGateCode((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-secondary hover:text-on-surface"
+                  aria-label="Lihat atau sembunyikan kata sandi"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-secondary hover:text-on-surface cursor-pointer"
                 >
                   {showGateCode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              {gateError && (
-                <p className="text-xs font-bold text-error mt-1.5 flex items-center gap-1">
-                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{gateError}</span>
-                </p>
-              )}
             </div>
 
-            <div className="p-3 rounded-xl bg-surface-container-low text-xs text-secondary flex items-center justify-between">
-              <span>
-                Kode Demo OSIS:{' '}
-                <code className="font-mono font-bold text-on-surface bg-surface-container-lowest px-1.5 py-0.5 rounded">
-                  {OSIS_ACCESS_CODE}
-                </code>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setGateCode(OSIS_ACCESS_CODE);
-                  setGateError(null);
-                }}
-                className="text-primary font-bold hover:underline"
-              >
-                Isi Kode Demo
-              </button>
-            </div>
+            {!isOsisConfigured && (
+              <div>
+                <label className="text-xs font-bold text-on-surface block mb-1.5" htmlFor="osis-gate-confirm">
+                  Konfirmasi Kata Sandi OSIS
+                </label>
+                <input
+                  id="osis-gate-confirm"
+                  type={showGateCode ? 'text' : 'password'}
+                  required
+                  value={gateConfirm}
+                  onChange={(e) => {
+                    setGateConfirm(e.target.value);
+                    if (gateError) setGateError(null);
+                  }}
+                  placeholder="Ketik ulang kata sandi..."
+                  className="w-full h-11 px-3.5 rounded-xl bg-surface-container-low focus:bg-surface-container-lowest text-sm focus:outline-none focus:ring-2 focus:ring-primary-container"
+                />
+              </div>
+            )}
 
-            <div className="flex items-center justify-between gap-3 pt-1">
+            {gateError && (
+              <p className="text-xs font-bold text-error flex items-center gap-1">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>{gateError}</span>
+              </p>
+            )}
+
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={() => navigate('beranda')}
-                className="px-4 py-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-sm font-bold text-secondary"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-sm font-bold text-secondary cursor-pointer"
               >
                 Kembali ke Beranda
               </button>
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-xl bg-primary-container hover:bg-primary text-white text-sm font-bold shadow-xs"
+                disabled={gateBusy}
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-primary-container hover:bg-primary disabled:opacity-60 text-white text-sm font-bold shadow-xs cursor-pointer"
               >
-                Buka Panel OSIS
+                {gateBusy
+                  ? 'Memeriksa...'
+                  : isOsisConfigured
+                  ? 'Buka Panel OSIS'
+                  : 'Simpan Sandi & Buka'}
               </button>
             </div>
           </form>
@@ -314,13 +379,15 @@ export function ModerasiOsisPage() {
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-container-high text-on-surface text-xs font-bold shadow-xs">
               <span className="w-2 h-2 rounded-full bg-primary" />
               <span>
-                Petugas: <strong>Fajar N. &amp; Bima A.</strong>
+                Petugas: <strong>{currentUser?.name || 'Pengurus OSIS'}</strong>
               </span>
             </div>
             <button
               type="button"
-              onClick={lockPanels}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest border border-surface-container text-xs font-bold text-error hover:bg-error-container/30 transition-colors cursor-pointer"
+              onClick={() => {
+                void lockPanels();
+              }}
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest border border-surface-container text-xs font-bold text-error hover:bg-error-container/30 transition-colors cursor-pointer"
             >
               <Lock className="w-3.5 h-3.5" />
               <span>Kunci Panel</span>
@@ -372,16 +439,16 @@ export function ModerasiOsisPage() {
           title="Keluh Kesan Baru"
           value={`${pendingAspirations.length} Suara`}
           change={
-            aspirations.length
+            osisAspirations.length
               ? Math.round(
-                  ((aspirations.length - pendingAspirations.length) /
-                    aspirations.length) *
+                  ((osisAspirations.length - pendingAspirations.length) /
+                    osisAspirations.length) *
                     100
                 )
               : 100
           }
           changeLabel="Ditanggapi"
-          subtitle="Privat Guru & OSIS · Tanggapan disahkan Guru"
+          subtitle="Keluhan umum · Tanggapan disahkan Guru"
           actionLabel="Baca & Tanggapi"
           icon={Megaphone}
           gradient="from-voice-blue to-[#1d4ed8]"
@@ -697,13 +764,24 @@ export function ModerasiOsisPage() {
           <div className="p-4 rounded-xl bg-[#ebf1ff]/60 border border-[#dce6ff] text-xs text-secondary flex items-center gap-2.5">
             <Lock className="w-4 h-4 text-voice-blue shrink-0" />
             <span>
-              <strong className="text-on-surface">Akses Khusus OSIS &amp; Guru:</strong> Isi keluh kesah siswa hanya
-              dapat dilihat di sini dan Panel Pembina. Tanggapan OSIS akan diterbitkan ke siswa setelah{' '}
+              <strong className="text-on-surface">Akses Khusus OSIS &amp; Guru:</strong> Keluh kesah umum siswa
+              ditinjau di sini dan di Panel Pembina (keluhan sensitif dialihkan khusus ke Guru BK). Tanggapan OSIS tampil publik setelah{' '}
               <strong>disahkan Guru Pembina</strong>.
             </span>
           </div>
 
-          {aspirations.map((asp) => {
+          {osisAspirations.length === 0 ? (
+            <div className="bg-surface-container-lowest rounded-2xl p-10 text-center border border-[#e6e2da]">
+              <CheckCircle2 className="w-10 h-10 text-leaf-green mx-auto mb-2" />
+              <h3 className="font-display text-lg font-bold text-on-surface">
+                Belum Ada Keluh Kesah Umum
+              </h3>
+              <p className="text-sm text-secondary mt-1">
+                Semua keluhan umum yang masuk akan tampil di sini untuk ditanggapi tim OSIS.
+              </p>
+            </div>
+          ) : (
+            osisAspirations.map((asp) => {
             const draftStatus =
               aspStatusDrafts[asp.id] ||
               asp.officialResponse?.targetStatus ||
@@ -820,7 +898,8 @@ export function ModerasiOsisPage() {
                 </div>
               </article>
             );
-          })}
+          })
+          )}
         </section>
       )}
 

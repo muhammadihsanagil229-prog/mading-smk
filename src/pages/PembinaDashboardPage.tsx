@@ -22,7 +22,6 @@ import {
   MoonStar,
   Palette,
   Plus,
-  RotateCcw,
   Search,
   Send,
   Settings2,
@@ -39,7 +38,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { PEMBINA_ACCESS_CODE, useMading } from '../context/MadingContext';
+import { useMading } from '../context/MadingContext';
 import { ArtworkImage } from '../components/ArtworkImage';
 import { CalendarEventModal } from '../components/CalendarEventModal';
 import { StatsCard } from '../components/StatsCard';
@@ -51,37 +50,24 @@ import {
   useGsapScrollContainers,
 } from '../components/MotionPrimitives';
 
-const SAMPLE_CSV_PREVIEW = [
+const CSV_TEMPLATE_ROWS = [
   {
-    name: 'Nadia Kusuma',
-    nis: '2501440',
-    classGrade: 'X IPA 1',
-    email: 'nadia.k@siswa.belajar.id',
+    name: 'Nama Siswa Contoh',
+    nis: '2501001',
+    classGrade: 'TJKT',
+    email: 'nama.siswa@smkbm.sch.id',
     birthDay: '14',
     birthMonth: 'Mei',
   },
-  {
-    name: 'Bagas Wijaya',
-    nis: '2410992',
-    classGrade: 'XI IPS 1',
-    email: 'bagas.w@siswa.belajar.id',
-    birthDay: '21',
-    birthMonth: 'Agustus',
-  },
-  {
-    name: 'Lestari Putri',
-    nis: '2308710',
-    classGrade: 'XII IPA 1',
-    email: 'lestari.p@siswa.belajar.id',
-    birthDay: '04',
-    birthMonth: 'Januari',
-  },
 ];
+
+const SCHOOL_CLASSES = ['TJKT', 'MPLB', 'BD', 'AKL', 'Pembina Guru', 'OSIS'];
 
 type GuruOversightTab = 'awal-karya' | 'keputusan-osis' | 'semua-keluh-kesan';
 
 export function PembinaDashboardPage() {
   const {
+    currentUser,
     users,
     artworks,
     aspirations,
@@ -91,6 +77,8 @@ export function PembinaDashboardPage() {
     dailyUploadLimit,
     autoFilterEnabled,
     hasPembinaAccess,
+    panelStatus,
+    claimPanelPassword,
     verifyPanelAccessCode,
     lockPanels,
     openDetailModal,
@@ -109,14 +97,15 @@ export function PembinaDashboardPage() {
     addStudentManual,
     updatePolicy,
     navigate,
-    resetDemoData,
     showToast,
   } = useMading();
 
   const pageRef = useRef<HTMLDivElement>(null);
   const [gateCode, setGateCode] = useState('');
+  const [gateConfirm, setGateConfirm] = useState('');
   const [showGateCode, setShowGateCode] = useState(false);
   const [gateError, setGateError] = useState<string | null>(null);
+  const [gateBusy, setGateBusy] = useState(false);
 
   const [oversightTab, setOversightTab] = useState<GuruOversightTab>('awal-karya');
   useGsapScrollContainers(pageRef, [oversightTab, hasPembinaAccess]);
@@ -138,14 +127,23 @@ export function PembinaDashboardPage() {
 
   // Modals
   const [importModalOpen, setImportModalOpen] = useState(false);
-  const [csvFileName, setCsvFileName] = useState('data_siswa_tahun_ajaran_2026.csv');
-  const [parsedCsvRows, setParsedCsvRows] = useState(SAMPLE_CSV_PREVIEW);
+  const [csvFileName, setCsvFileName] = useState('Belum ada berkas .csv dipilih');
+  const [parsedCsvRows, setParsedCsvRows] = useState<
+    Array<{
+      name: string;
+      nis: string;
+      classGrade: string;
+      email: string;
+      birthDay: string;
+      birthMonth: string;
+    }>
+  >([]);
   const [sendSsoActivation, setSendSsoActivation] = useState(true);
 
   const [addAccountModalOpen, setAddAccountModalOpen] = useState(false);
   const [newAccName, setNewAccName] = useState('');
   const [newAccNis, setNewAccNis] = useState('');
-  const [newAccClass, setNewAccClass] = useState('XI IPA 1');
+  const [newAccClass, setNewAccClass] = useState('TJKT');
   const [newAccEmail, setNewAccEmail] = useState('');
   const [newAccRole, setNewAccRole] = useState<UserRole>('siswa');
 
@@ -168,9 +166,14 @@ export function PembinaDashboardPage() {
     () => artworks.filter((a) => a.status === 'menunggu_pengesahan_guru'),
     [artworks]
   );
-  const osisPendingAspirations = useMemo(
-    () => aspirations.filter((a) => a.officialResponse && !a.officialResponse.approvedByGuru),
+  const generalAspirations = useMemo(
+    () => aspirations.filter((a) => !a.isSensitive && a.category !== 'bk'),
     [aspirations]
+  );
+
+  const osisPendingAspirations = useMemo(
+    () => generalAspirations.filter((a) => a.officialResponse && !a.officialResponse.approvedByGuru),
+    [generalAspirations]
   );
   const osisPendingReports = useMemo(
     () => reports.filter((r) => Boolean(r.proposedAction) && !r.guruConfirmed),
@@ -222,10 +225,12 @@ export function PembinaDashboardPage() {
     return auditLogs;
   }, [auditLogs, auditFilter]);
 
+  const isPembinaConfigured = panelStatus.pembina.configured;
+
   if (!hasPembinaAccess) {
     return (
-      <div className="max-w-[540px] mx-auto px-4 py-16">
-        <div className="bg-surface-container-lowest rounded-[24px] p-8 shadow-xl border border-surface-container flex flex-col gap-5">
+      <div className="max-w-[540px] mx-auto px-4 py-12 sm:py-16">
+        <div className="bg-surface-container-lowest rounded-[24px] p-6 sm:p-8 shadow-xl border border-surface-container flex flex-col gap-5">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0">
               <ShieldCheck className="w-6 h-6" />
@@ -242,82 +247,136 @@ export function PembinaDashboardPage() {
 
           <p className="text-sm text-secondary leading-relaxed">
             Dashboard Pembina berfungsi untuk menyetujui karya awal siswa sebelum masuk kurasi OSIS,
-            mengesahkan seluruh keputusan OSIS, membaca keluh kesah siswa, serta mengelola akun &amp; audit.
+            mengesahkan seluruh keputusan OSIS, membaca keluh kesah umum siswa, serta mengelola akun &amp; audit.
           </p>
 
+          {!currentUser && (
+            <div className="p-3.5 rounded-xl bg-error-container/50 text-error text-xs font-medium flex flex-col gap-2.5">
+              <span>Masuk ke akunmu terlebih dahulu sebelum membuka Panel Pembina &amp; Guru.</span>
+              <button
+                type="button"
+                onClick={() => navigate('masuk')}
+                className="self-start min-h-[38px] px-4 py-1.5 rounded-lg bg-primary-container text-white text-xs font-bold cursor-pointer"
+              >
+                Masuk Akun Terlebih Dahulu
+              </button>
+            </div>
+          )}
+
+          {!isPembinaConfigured && currentUser && (
+            <div className="p-3.5 rounded-xl bg-amber-50 text-amber-900 text-xs leading-relaxed">
+              Kata sandi Guru Pembina belum ditetapkan. Buat kata sandi awal minimal 6 karakter yang hanya diketahui Guru Pembina resmi.
+            </div>
+          )}
+
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              const res = verifyPanelAccessCode(gateCode, 'pembina', 'pembina');
+              setGateError(null);
+              if (!currentUser) {
+                setGateError('Silakan masuk akun terlebih dahulu.');
+                return;
+              }
+              if (!isPembinaConfigured) {
+                if (gateCode.trim().length < 6) {
+                  setGateError('Kata sandi Pembina minimal 6 karakter.');
+                  return;
+                }
+                if (gateCode !== gateConfirm) {
+                  setGateError('Konfirmasi kata sandi tidak sama.');
+                  return;
+                }
+                setGateBusy(true);
+                const res = await claimPanelPassword('pembina', gateCode, 'pembina');
+                setGateBusy(false);
+                if (!res.ok) setGateError(res.error || 'Gagal menetapkan kata sandi Pembina.');
+                return;
+              }
+              if (!gateCode.trim()) {
+                setGateError('Masukkan kata sandi Pembina / Guru.');
+                return;
+              }
+              setGateBusy(true);
+              const res = await verifyPanelAccessCode(gateCode, 'pembina', 'pembina');
+              setGateBusy(false);
               if (!res.ok) setGateError(res.error || 'Kata sandi akses tidak sesuai.');
             }}
             className="flex flex-col gap-3"
           >
             <div>
               <label className="text-xs font-bold text-on-surface block mb-1.5" htmlFor="pembina-gate-code">
-                Kata Sandi Akses Pembina / Guru
+                {isPembinaConfigured ? 'Kata Sandi Akses Pembina / Guru' : 'Buat Kata Sandi Pembina / Guru'}
               </label>
               <div className="relative">
                 <KeyRound className="w-4 h-4 text-secondary absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   id="pembina-gate-code"
                   type={showGateCode ? 'text' : 'password'}
+                  required
                   value={gateCode}
                   onChange={(e) => {
                     setGateCode(e.target.value);
                     if (gateError) setGateError(null);
                   }}
-                  placeholder="Masukkan kode akses Pembina / Guru..."
+                  placeholder="Masukkan kata sandi Pembina / Guru..."
                   className="w-full h-11 pl-10 pr-11 rounded-xl bg-surface-container-low focus:bg-surface-container-lowest text-sm focus:outline-none focus:ring-2 focus:ring-primary-container"
                 />
                 <button
                   type="button"
                   onClick={() => setShowGateCode((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-secondary hover:text-on-surface"
+                  aria-label="Lihat atau sembunyikan kata sandi"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-secondary hover:text-on-surface cursor-pointer"
                 >
                   {showGateCode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              {gateError && (
-                <p className="text-xs font-bold text-error mt-1.5 flex items-center gap-1">
-                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{gateError}</span>
-                </p>
-              )}
             </div>
 
-            <div className="p-3 rounded-xl bg-surface-container-low text-xs text-secondary flex items-center justify-between">
-              <span>
-                Kode Demo Pembina:{' '}
-                <code className="font-mono font-bold text-on-surface bg-surface-container-lowest px-1.5 py-0.5 rounded">
-                  {PEMBINA_ACCESS_CODE}
-                </code>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setGateCode(PEMBINA_ACCESS_CODE);
-                  setGateError(null);
-                }}
-                className="text-primary font-bold hover:underline"
-              >
-                Isi Kode Demo
-              </button>
-            </div>
+            {!isPembinaConfigured && (
+              <div>
+                <label className="text-xs font-bold text-on-surface block mb-1.5" htmlFor="pembina-gate-confirm">
+                  Konfirmasi Kata Sandi Pembina
+                </label>
+                <input
+                  id="pembina-gate-confirm"
+                  type={showGateCode ? 'text' : 'password'}
+                  required
+                  value={gateConfirm}
+                  onChange={(e) => {
+                    setGateConfirm(e.target.value);
+                    if (gateError) setGateError(null);
+                  }}
+                  placeholder="Ketik ulang kata sandi..."
+                  className="w-full h-11 px-3.5 rounded-xl bg-surface-container-low focus:bg-surface-container-lowest text-sm focus:outline-none focus:ring-2 focus:ring-primary-container"
+                />
+              </div>
+            )}
 
-            <div className="flex items-center justify-between gap-3 pt-1">
+            {gateError && (
+              <p className="text-xs font-bold text-error flex items-center gap-1">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>{gateError}</span>
+              </p>
+            )}
+
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={() => navigate('beranda')}
-                className="px-4 py-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-sm font-bold text-secondary"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-sm font-bold text-secondary cursor-pointer"
               >
                 Kembali ke Beranda
               </button>
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-xl bg-primary-container hover:bg-primary text-white text-sm font-bold shadow-xs"
+                disabled={gateBusy}
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-primary-container hover:bg-primary disabled:opacity-60 text-white text-sm font-bold shadow-xs cursor-pointer"
               >
-                Buka Panel Pembina
+                {gateBusy
+                  ? 'Memeriksa...'
+                  : isPembinaConfigured
+                  ? 'Buka Panel Pembina'
+                  : 'Simpan Sandi & Buka'}
               </button>
             </div>
           </form>
@@ -345,10 +404,10 @@ export function PembinaDashboardPage() {
 
   const handleDownloadSampleCsv = () => {
     const header = 'Nama,NIS,Kelas,Email,Tanggal_Lahir_DDMM\n';
-    const body = SAMPLE_CSV_PREVIEW.map(
+    const body = CSV_TEMPLATE_ROWS.map(
       (r) => `${r.name},${r.nis},${r.classGrade},${r.email},${r.birthDay}-${r.birthMonth}`
     ).join('\n');
-    downloadCsvFile('contoh_data_siswa_mading_2026.csv', header + body);
+    downloadCsvFile('contoh_templat_siswa_smkbm.csv', header + body);
     showToast('Contoh templat CSV siswa berhasil diunduh.');
   };
 
@@ -391,43 +450,59 @@ export function PembinaDashboardPage() {
         .filter(Boolean);
       if (lines.length > 1) {
         const parsed = lines.slice(1).map((line, i) => {
-          const cols = line.split(',').map((c) => c.replace(/^"|"$/g, '').trim());
+          const cols = line
+            .split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)
+            .map((c) => c.trim().replace(/^"|"$/g, '').trim());
           const [bDay = '12', bMonth = 'November'] = (cols[4] || '12-November').split('-');
+          const cleanClass = SCHOOL_CLASSES.includes(cols[2]) ? cols[2] : cols[2] || 'TJKT';
           return {
             name: cols[0] || `Siswa Impor ${i + 1}`,
             nis: cols[1] || `${2502000 + i}`,
-            classGrade: cols[2] || 'X IPA 1',
-            email: cols[3] || `siswa${i + 1}@siswa.belajar.id`,
+            classGrade: cleanClass,
+            email: cols[3] || `siswa${i + 1}@smkbm.sch.id`,
             birthDay: bDay,
             birthMonth: bMonth,
           };
         });
         setParsedCsvRows(parsed);
         showToast(`${parsed.length} baris berhasil dibaca dari ${file.name}.`);
+      } else {
+        showToast('Berkas CSV kosong atau tidak memiliki baris data.', 'error');
       }
     };
     reader.readAsText(file);
   };
 
-  const handleConfirmImport = () => {
-    importStudents(parsedCsvRows);
-    setImportModalOpen(false);
+  const handleConfirmImport = async () => {
+    if (parsedCsvRows.length === 0) {
+      showToast('Pilih berkas .CSV terlebih dahulu sebelum mengimpor.', 'error');
+      return;
+    }
+    const ok = await importStudents(parsedCsvRows);
+    if (ok) {
+      setImportModalOpen(false);
+    }
   };
 
-  const handleAddManual = (e: React.FormEvent) => {
+  const handleAddManual = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newAccName.trim() || !newAccNis.trim()) return;
-    addStudentManual({
+    if (!newAccName.trim() || !newAccNis.trim()) {
+      showToast('Nama lengkap dan NIS wajib diisi.', 'error');
+      return;
+    }
+    const ok = await addStudentManual({
       name: newAccName.trim(),
       nis: newAccNis.trim(),
       classGrade: newAccClass,
-      email: newAccEmail.trim() || `${newAccName.toLowerCase().replace(/\s+/g, '.')}@siswa.belajar.id`,
+      email: newAccEmail.trim() || `${newAccName.toLowerCase().replace(/\s+/g, '.')}@smkbm.sch.id`,
       role: newAccRole,
     });
-    setNewAccName('');
-    setNewAccNis('');
-    setNewAccEmail('');
-    setAddAccountModalOpen(false);
+    if (ok) {
+      setNewAccName('');
+      setNewAccNis('');
+      setNewAccEmail('');
+      setAddAccountModalOpen(false);
+    }
   };
 
   const handleSavePolicy = (e: React.FormEvent) => {
@@ -596,20 +671,20 @@ export function PembinaDashboardPage() {
 
         <StatsCard
           index={2}
-          title="Keluh Kesan Siswa"
-          value={`${aspirations.length} Privat`}
+          title="Keluh Kesan Umum"
+          value={`${generalAspirations.length} Suara`}
           change={
-            aspirations.length
+            generalAspirations.length
               ? Math.round(
-                  (aspirations.filter((a) => a.officialResponse?.approvedByGuru)
+                  (generalAspirations.filter((a) => a.officialResponse?.approvedByGuru)
                     .length /
-                    aspirations.length) *
+                    generalAspirations.length) *
                     100
                 )
               : 0
           }
           changeLabel="Resmi Tayang"
-          subtitle="Hanya dapat dibaca oleh Guru & OSIS"
+          subtitle="Keluhan sensitif otomatis ke Guru BK"
           actionLabel="Buka"
           icon={Megaphone}
           gradient="from-voice-blue to-[#1d4ed8]"
@@ -673,7 +748,7 @@ export function PembinaDashboardPage() {
                   : 'text-secondary hover:text-on-surface'
               }`}
             >
-              3. Semua Keluh Kesan ({aspirations.length})
+              3. Keluh Kesan Umum ({generalAspirations.length})
             </button>
           </div>
         </div>
@@ -1029,17 +1104,22 @@ export function PembinaDashboardPage() {
           </div>
         )}
 
-        {/* Sub-tab 3: All Raw Keluh Kesan visible to Guru */}
+        {/* Sub-tab 3: All General Keluh Kesan visible to Guru */}
         {oversightTab === 'semua-keluh-kesan' && (
           <div className="flex flex-col gap-4">
             <div className="p-3.5 rounded-xl bg-surface-container-low text-xs text-secondary flex items-center gap-2">
               <Lock className="w-4 h-4 text-primary-container shrink-0" />
               <span>
-                <strong className="text-on-surface">Akses Khusus Guru &amp; OSIS:</strong> Seluruh keluh kesah siswa
-                ditampilkan di sini. Siswa lain hanya melihat tanggapan resmi setelah disahkan Guru.
+                <strong className="text-on-surface">Keluh Kesan Umum:</strong> Laporan sensitif/pribadi secara otomatis terisolasi khusus untuk Guru BK. Tanggapan umum yang disahkan akan tampil publik.
               </span>
             </div>
-            {aspirations.map((asp) => {
+            {generalAspirations.length === 0 ? (
+              <div className="p-8 rounded-xl bg-surface-container-low text-center">
+                <CheckCircle2 className="w-8 h-8 text-leaf-green mx-auto mb-2" />
+                <p className="font-bold text-on-surface">Belum ada keluh kesah umum siswa</p>
+              </div>
+            ) : (
+            generalAspirations.map((asp) => {
               const draftMsg =
                 aspEditMessages[asp.id] ??
                 (asp.officialResponse?.message ||
@@ -1123,7 +1203,8 @@ export function PembinaDashboardPage() {
                   </div>
                 </div>
               );
-            })}
+            })
+            )}
           </div>
         )}
       </section>
@@ -1519,14 +1600,6 @@ export function PembinaDashboardPage() {
               <Settings2 className="w-4 h-4" />
               <span>Perbarui Kebijakan Mading</span>
             </button>
-            <button
-              type="button"
-              onClick={resetDemoData}
-              className="w-full py-2 px-4 rounded-lg text-secondary hover:text-error text-xs font-bold hover:bg-error-container/20 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Data Demo ke Awal</span>
-            </button>
           </div>
         </div>
       </section>
@@ -1836,8 +1909,9 @@ export function PembinaDashboardPage() {
                 </button>
                 <button
                   type="button"
+                  disabled={parsedCsvRows.length === 0}
                   onClick={handleConfirmImport}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary-container text-white text-xs font-bold shadow-xs hover:bg-primary cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary-container disabled:opacity-50 text-white text-xs font-bold shadow-xs hover:bg-primary cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   <span>Mulai Impor {parsedCsvRows.length} Siswa</span>
@@ -1894,12 +1968,17 @@ export function PembinaDashboardPage() {
                 </div>
                 <div>
                   <label className="text-xs font-bold text-on-surface block mb-1">Kelas</label>
-                  <input
-                    type="text"
+                  <select
                     value={newAccClass}
                     onChange={(e) => setNewAccClass(e.target.value)}
                     className="w-full h-10 px-3 rounded-lg bg-surface-container-low text-sm focus:outline-none"
-                  />
+                  >
+                    {SCHOOL_CLASSES.map((cls) => (
+                      <option key={cls} value={cls}>
+                        {cls}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
               <div>

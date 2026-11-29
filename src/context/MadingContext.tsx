@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   Announcement,
+  AppNotification,
   AppRoute,
   Artwork,
   ArtworkCategory,
@@ -9,7 +10,11 @@ import {
   AspirationStatus,
   AuditLogEntry,
   BirthdayWish,
+  BkHandlingStatus,
   CalendarMoment,
+  NotificationSettings,
+  PanelRole,
+  PanelStatusMap,
   StudentUser,
   ToastMessage,
   UserRole,
@@ -19,20 +24,23 @@ import {
   SEED_ANNOUNCEMENTS,
   SEED_ARTWORKS,
   SEED_ASPIRATIONS,
-  SEED_AUDIT_LOGS,
   SEED_MOMENTS,
-  SEED_REPORTS,
-  SEED_USERS,
-  SEED_WISHES,
 } from '../data/seedData';
+import { showLocalSystemNotification } from '../hooks/usePushNotifications';
 
-const STORAGE_KEY = 'mading_siswa_state_v3';
+const DEFAULT_PANEL_STATUS: PanelStatusMap = {
+  osis: { configured: false, unlocked: false },
+  pembina: { configured: false, unlocked: false },
+  bk: { configured: false, unlocked: false },
+};
 
-export const OSIS_ACCESS_CODE = 'OSIS2026';
-export const PEMBINA_ACCESS_CODE = 'GURU2026';
+export interface PanelAccessPrompt {
+  targetRole: PanelRole;
+  targetRoute: AppRoute;
+}
 
-interface PersistedState {
-  currentUserId: string;
+interface ScopedStatePayload {
+  currentUser: StudentUser | null;
   users: StudentUser[];
   artworks: Artwork[];
   aspirations: Aspiration[];
@@ -41,34 +49,19 @@ interface PersistedState {
   reports: ViolationReport[];
   auditLogs: AuditLogEntry[];
   announcements: Announcement[];
+  notifications: AppNotification[];
   dailyUploadLimit: number;
   autoFilterEnabled: boolean;
-}
-
-const DEFAULT_STATE: PersistedState = {
-  currentUserId: 'rina',
-  users: SEED_USERS,
-  artworks: SEED_ARTWORKS,
-  aspirations: SEED_ASPIRATIONS,
-  moments: SEED_MOMENTS,
-  wishes: SEED_WISHES,
-  reports: SEED_REPORTS,
-  auditLogs: SEED_AUDIT_LOGS,
-  announcements: SEED_ANNOUNCEMENTS,
-  dailyUploadLimit: 10,
-  autoFilterEnabled: true,
-};
-
-export interface PanelAccessPrompt {
-  targetRole: 'osis' | 'pembina';
-  targetRoute: AppRoute;
-  targetUserId?: string;
+  panelStatus: PanelStatusMap;
 }
 
 interface MadingContextValue {
   route: AppRoute;
   navigate: (nextRoute: AppRoute, options?: { friendId?: string; momentId?: string }) => void;
-  currentUser: StudentUser;
+  authToken: string | null;
+  authLoading: boolean;
+  googleClientId: string;
+  currentUser: StudentUser | null;
   users: StudentUser[];
   artworks: Artwork[];
   aspirations: Aspiration[];
@@ -77,27 +70,60 @@ interface MadingContextValue {
   reports: ViolationReport[];
   auditLogs: AuditLogEntry[];
   announcements: Announcement[];
+  notifications: AppNotification[];
+  unreadNotificationCount: number;
   dailyUploadLimit: number;
   autoFilterEnabled: boolean;
 
   // Panel Access & Password Protection
-  unlockedPanels: { osis: boolean; pembina: boolean };
+  panelStatus: PanelStatusMap;
   hasOsisAccess: boolean;
   hasPembinaAccess: boolean;
+  hasBkAccess: boolean;
   panelAccessPrompt: PanelAccessPrompt | null;
-  requestPanelAccess: (
-    targetRoute: AppRoute,
-    targetRole: 'osis' | 'pembina',
-    targetUserId?: string
-  ) => void;
+  requestPanelAccess: (targetRoute: AppRoute, targetRole: PanelRole) => void;
   closePanelAccessModal: () => void;
+  claimPanelPassword: (
+    role: PanelRole,
+    password: string,
+    explicitRoute?: AppRoute
+  ) => Promise<{ ok: boolean; error?: string }>;
   verifyPanelAccessCode: (
-    code: string,
-    explicitRole?: 'osis' | 'pembina',
-    explicitRoute?: AppRoute,
-    explicitUserId?: string
-  ) => { ok: boolean; error?: string };
-  lockPanels: () => void;
+    password: string,
+    explicitRole?: PanelRole,
+    explicitRoute?: AppRoute
+  ) => Promise<{ ok: boolean; error?: string; needsSetup?: boolean }>;
+  lockPanels: () => Promise<void>;
+
+  // Auth Actions
+  registerWithEmail: (payload: {
+    name: string;
+    nickname?: string;
+    username?: string;
+    email: string;
+    password: string;
+    classGrade: string;
+    nis: string;
+    birthDay: string;
+    birthMonth: string;
+    birthdayOptIn: boolean;
+    platformMode?: 'Web' | 'APK';
+  }) => Promise<{ ok: boolean; error?: string }>;
+  loginWithPassword: (
+    identifier: string,
+    password: string,
+    options?: {
+      panelRole?: PanelRole;
+      panelPassword?: string;
+      platformMode?: 'Web' | 'APK';
+    }
+  ) => Promise<{ ok: boolean; error?: string; targetRoute?: AppRoute }>;
+  loginWithGoogle: (
+    credential: string,
+    options?: { classGrade?: string; nis?: string; platformMode?: 'Web' | 'APK' }
+  ) => Promise<{ ok: boolean; error?: string }>;
+  logout: () => Promise<void>;
+  refreshState: () => Promise<void>;
 
   selectedArtworkId: string | null;
   openDetailModal: (artworkId: string) => void;
@@ -106,12 +132,12 @@ interface MadingContextValue {
   deleteTargetArtworkId: string | null;
   requestDeleteArtwork: (artworkId: string) => void;
   cancelDeleteArtwork: () => void;
-  confirmDeleteArtwork: () => void;
+  confirmDeleteArtwork: () => Promise<void>;
 
   reportTarget: { type: 'karya' | 'keluh-kesan'; id: string; title: string } | null;
   openReportModal: (type: 'karya' | 'keluh-kesan', id: string, title: string) => void;
   closeReportModal: () => void;
-  submitReport: (reason: string) => void;
+  submitReport: (reason: string) => Promise<void>;
 
   wishModalTarget: { momentId: string; name: string; roleLabel: string } | null;
   openWishModal: (momentId: string, name: string, roleLabel: string) => void;
@@ -126,8 +152,8 @@ interface MadingContextValue {
   toasts: ToastMessage[];
   showToast: (message: string, tone?: 'success' | 'info' | 'error') => void;
 
-  // Actions
-  toggleLikeArtwork: (artworkId: string) => void;
+  // Content & Moderation Actions
+  toggleLikeArtwork: (artworkId: string) => Promise<void>;
   addArtwork: (payload: {
     title: string;
     category: ArtworkCategory;
@@ -136,45 +162,59 @@ interface MadingContextValue {
     poemStanzas?: string;
     fileSize?: string;
     fileFormat?: string;
-  }) => Artwork;
+  }) => Promise<Artwork | null>;
   guruReviewInitialArtwork: (
     artworkId: string,
     decision: 'approve' | 'ditolak',
     reason?: string
-  ) => void;
+  ) => Promise<void>;
   moderateArtwork: (
     artworkId: string,
     decision: 'tayang' | 'ditolak',
     reason?: string
-  ) => void;
+  ) => Promise<void>;
   guruFinalizeArtworkDecision: (
     artworkId: string,
     approve: boolean,
     reason?: string
-  ) => void;
+  ) => Promise<void>;
+  bkModerateArtwork: (
+    artworkId: string,
+    decision: 'tayang' | 'ditolak',
+    reason?: string
+  ) => Promise<void>;
 
   addAspiration: (payload: {
     category: AspirationCategory;
     topic: string;
     message: string;
     isAnonymous: boolean;
-  }) => void;
-  deleteAspiration: (aspirationId: string) => void;
-  toggleSupportAspiration: (aspirationId: string) => void;
+    isSensitive?: boolean;
+  }) => Promise<{ ok: boolean; autoDetectedSensitive?: boolean }>;
+  deleteAspiration: (aspirationId: string) => Promise<void>;
+  toggleSupportAspiration: (aspirationId: string) => Promise<void>;
   respondAspiration: (
     aspirationId: string,
     status: AspirationStatus,
     responseMessage: string
-  ) => void;
+  ) => Promise<void>;
   guruApproveAspirationResponse: (
     aspirationId: string,
     approve: boolean,
     editedMessage?: string,
     nextStatus?: 'diproses' | 'diterima' | 'selesai'
-  ) => void;
+  ) => Promise<void>;
+  respondBkAspiration: (
+    aspirationId: string,
+    payload: {
+      bkStatus: BkHandlingStatus;
+      responseMessage: string;
+      internalNote?: string;
+    }
+  ) => Promise<void>;
 
-  addBirthdayWish: (momentId: string, message: string) => void;
-  deleteBirthdayWish: (wishId: string) => void;
+  addBirthdayWish: (momentId: string, message: string) => Promise<void>;
+  deleteBirthdayWish: (wishId: string) => Promise<void>;
   addCalendarMoment: (payload: {
     day: number;
     monthIndex: number;
@@ -182,7 +222,7 @@ interface MadingContextValue {
     title: string;
     subtitle: string;
     type: 'nasional' | 'islam' | 'festival';
-  }) => void;
+  }) => Promise<void>;
   updateCalendarMoment: (
     momentId: string,
     payload: {
@@ -193,76 +233,117 @@ interface MadingContextValue {
       subtitle: string;
       type: 'nasional' | 'islam' | 'festival';
     }
-  ) => void;
-  deleteCalendarMoment: (momentId: string) => void;
-  guruApproveMoment: (momentId: string, approve: boolean) => void;
+  ) => Promise<void>;
+  deleteCalendarMoment: (momentId: string) => Promise<void>;
+  guruApproveMoment: (momentId: string, approve: boolean) => Promise<void>;
 
-  resolveReport: (reportId: string, action: 'diabaikan' | 'dihapus' | 'eskalasi') => void;
-  guruConfirmReportDecision: (reportId: string, approve: boolean) => void;
+  resolveReport: (
+    reportId: string,
+    action: 'diabaikan' | 'dihapus' | 'eskalasi'
+  ) => Promise<void>;
+  guruConfirmReportDecision: (reportId: string, approve: boolean) => Promise<void>;
 
-  updateProfile: (updates: Partial<StudentUser>) => void;
-  updateStudentRole: (userId: string, role: UserRole) => void;
-  toggleStudentActive: (userId: string) => void;
+  updateProfile: (updates: Partial<StudentUser>) => Promise<void>;
+  updateNotificationSettings: (settings: Partial<NotificationSettings>) => Promise<boolean>;
+  markNotificationsRead: (id?: string) => Promise<void>;
+  triggerTestPush: () => Promise<void>;
+
+  updateStudentRole: (userId: string, role: UserRole) => Promise<void>;
+  toggleStudentActive: (userId: string) => Promise<void>;
   importStudents: (
-    rows: Array<{ name: string; nis: string; classGrade: string; email: string; birthDay: string; birthMonth: string }>
-  ) => void;
+    rows: Array<{
+      name: string;
+      nis: string;
+      classGrade: string;
+      email: string;
+      birthDay: string;
+      birthMonth: string;
+      role?: UserRole;
+    }>
+  ) => Promise<boolean>;
   addStudentManual: (payload: {
     name: string;
     nis: string;
     classGrade: string;
     email: string;
     role: UserRole;
-  }) => void;
-  updatePolicy: (limit: number, autoFilter: boolean) => void;
-
-  loginAsUser: (userId: string) => void;
-  loginWithCredentials: (
-    identifier: string,
-    panelAccessCode?: string
-  ) => { ok: boolean; error?: string; targetRoute?: AppRoute };
-  registerStudentAccount: (payload: {
-    name: string;
-    classGrade: string;
-    nis: string;
-    email: string;
-    birthDay: string;
-    birthMonth: string;
-    birthdayOptIn: boolean;
-  }) => void;
-  resetDemoData: () => void;
+  }) => Promise<boolean>;
+  updatePolicy: (limit: number, autoFilter: boolean) => Promise<void>;
 }
 
 const MadingContext = createContext<MadingContextValue | null>(null);
 
-function loadInitialState(): PersistedState {
+const PRIVATE_STUDENT_ROUTES: AppRoute[] = ['profil', 'karya-saya', 'unggah-karya'];
+const AUTH_TOKEN_STORAGE_KEY = 'mading_auth_token';
+
+function isValidGoogleClientId(candidate?: string | null): boolean {
+  if (!candidate) return false;
+  const trimmed = candidate.trim();
+  return (
+    Boolean(trimmed) &&
+    !trimmed.startsWith('YOUR_') &&
+    !trimmed.startsWith('MY_') &&
+    trimmed.endsWith('.apps.googleusercontent.com')
+  );
+}
+
+function detectPlatformMode(): 'Web' | 'APK' {
+  if (typeof window === 'undefined') return 'Web';
+  const isStandalone =
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true ||
+    document.referrer.startsWith('android-app://');
+  return isStandalone ? 'APK' : 'Web';
+}
+
+function readStoredToken(): string | null {
+  if (typeof window === 'undefined') return null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedState>;
-    // Ensure initial session starts as student unless unlocked via password
-    const userExists = parsed.users?.find((u) => u.id === parsed.currentUserId);
-    const safeUserId =
-      userExists && userExists.role === 'siswa' ? userExists.id : 'rina';
-    return {
-      ...DEFAULT_STATE,
-      ...parsed,
-      currentUserId: safeUserId,
-    };
+    return window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
   } catch {
-    return DEFAULT_STATE;
+    return null;
+  }
+}
+
+function persistStoredToken(token: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (token) {
+      window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage quota or private mode restrictions
   }
 }
 
 export function MadingProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<PersistedState>(loadInitialState);
+  const initialTokenRef = useRef<string | null>(readStoredToken());
   const [route, setRoute] = useState<AppRoute>('masuk');
-  const [friendProfileId, setFriendProfileId] = useState<string>('dimas');
-  const [selectedMomentId, setSelectedMomentId] = useState<string>('mom-nov-27');
+  const [authToken, setAuthToken] = useState<string | null>(initialTokenRef.current);
+  const [authLoading, setAuthLoading] = useState<boolean>(false);
+  const [googleClientId, setGoogleClientId] = useState<string>(() => {
+    const envId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+    return isValidGoogleClientId(envId) ? envId.trim() : '';
+  });
 
-  const [unlockedPanels, setUnlockedPanels] = useState<{
-    osis: boolean;
-    pembina: boolean;
-  }>({ osis: false, pembina: false });
+  const [currentUser, setCurrentUser] = useState<StudentUser | null>(null);
+  const [users, setUsers] = useState<StudentUser[]>([]);
+  const [artworks, setArtworks] = useState<Artwork[]>(SEED_ARTWORKS);
+  const [aspirations, setAspirations] = useState<Aspiration[]>(SEED_ASPIRATIONS);
+  const [moments, setMoments] = useState<CalendarMoment[]>(SEED_MOMENTS);
+  const [wishes, setWishes] = useState<BirthdayWish[]>([]);
+  const [reports, setReports] = useState<ViolationReport[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [announcements, setAnnouncements] = useState<Announcement[]>(SEED_ANNOUNCEMENTS);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [dailyUploadLimit, setDailyUploadLimit] = useState<number>(10);
+  const [autoFilterEnabled, setAutoFilterEnabled] = useState<boolean>(true);
+  const [panelStatus, setPanelStatus] = useState<PanelStatusMap>(DEFAULT_PANEL_STATUS);
+
+  const [friendProfileId, setFriendProfileId] = useState<string>('');
+  const [selectedMomentId, setSelectedMomentId] = useState<string>('mom-nov-25');
   const [panelAccessPrompt, setPanelAccessPrompt] =
     useState<PanelAccessPrompt | null>(null);
 
@@ -280,1123 +361,974 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
   } | null>(null);
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const seenNotifIdsRef = useRef<Set<string>>(new Set());
+  const initialNotifsHydratedRef = useRef<boolean>(false);
+
+  const showToast = useCallback(
+    (message: string, tone: 'success' | 'info' | 'error' = 'success') => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      setToasts((prev) => [...prev, { id, message, tone }]);
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 3600);
+    },
+    []
+  );
+
+  const applyServerState = useCallback((payload: ScopedStatePayload) => {
+    setCurrentUser(payload.currentUser ?? null);
+    setUsers(payload.users || []);
+    setArtworks(payload.artworks || []);
+    setAspirations(payload.aspirations || []);
+    setMoments(payload.moments || []);
+    setWishes(payload.wishes || []);
+    setReports(payload.reports || []);
+    setAuditLogs(payload.auditLogs || []);
+    setAnnouncements(payload.announcements || []);
+    setDailyUploadLimit(payload.dailyUploadLimit ?? 10);
+    setAutoFilterEnabled(payload.autoFilterEnabled ?? true);
+    if (payload.panelStatus) {
+      setPanelStatus(payload.panelStatus);
+    }
+
+    const nextNotes = payload.notifications || [];
+    setNotifications(nextNotes);
+
+    if (!initialNotifsHydratedRef.current) {
+      nextNotes.forEach((n) => seenNotifIdsRef.current.add(n.id));
+      initialNotifsHydratedRef.current = true;
+    } else {
+      const pushEnabled =
+        payload.currentUser?.notificationSettings?.pushEnabled !== false;
+      for (const n of nextNotes) {
+        if (!seenNotifIdsRef.current.has(n.id)) {
+          seenNotifIdsRef.current.add(n.id);
+          if (!n.isRead && pushEnabled) {
+            void showLocalSystemNotification(n.title, n.body, n.id);
+          }
+        }
+      }
+    }
+  }, []);
+
+  const apiFetch = useCallback(
+    async <T,>(
+      url: string,
+      options: RequestInit = {},
+      tokenOverride?: string | null
+    ): Promise<{ ok: boolean; status: number; data?: T; error?: string; needsSetup?: boolean }> => {
+      const token = tokenOverride !== undefined ? tokenOverride : authToken;
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...((options.headers as Record<string, string>) || {}),
+      };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+      try {
+        const resp = await fetch(url, { ...options, headers });
+        const json = (await resp.json().catch(() => ({}))) as T & {
+          error?: string;
+          needsSetup?: boolean;
+          state?: ScopedStatePayload;
+        };
+        if (json && typeof json === 'object' && 'state' in json && json.state) {
+          applyServerState(json.state);
+        }
+        if (!resp.ok) {
+          return {
+            ok: false,
+            status: resp.status,
+            error: json?.error || 'Permintaan gagal diproses.',
+            needsSetup: Boolean(json?.needsSetup),
+          };
+        }
+        return { ok: true, status: resp.status, data: json };
+      } catch {
+        return {
+          ok: false,
+          status: 0,
+          error: 'Tidak dapat terhubung ke server mading. Periksa koneksi Anda.',
+        };
+      }
+    },
+    [authToken, applyServerState]
+  );
+
+  const refreshState = useCallback(async () => {
+    const res = await apiFetch<ScopedStatePayload>('/api/mading/state', { method: 'GET' });
+    if (res.ok && res.data) {
+      applyServerState(res.data);
+      if (authToken && !res.data.currentUser) {
+        persistStoredToken(null);
+        setAuthToken(null);
+      } else if (res.data.currentUser) {
+        setRoute((prev) => (prev === 'masuk' || prev === 'daftar' ? 'beranda' : prev));
+      }
+    }
+  }, [apiFetch, applyServerState, authToken]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // ignore quota errors
-    }
-  }, [state]);
+    void refreshState();
+    fetch('/api/auth/panel-status')
+      .then((r) => r.json())
+      .then((data: { googleClientId?: string; osis?: PanelStatusMap['osis']; pembina?: PanelStatusMap['pembina']; bk?: PanelStatusMap['bk'] }) => {
+        setGoogleClientId(isValidGoogleClientId(data.googleClientId) ? data.googleClientId!.trim() : '');
+        if (data.osis && data.pembina && data.bk) {
+          setPanelStatus({ osis: data.osis, pembina: data.pembina, bk: data.bk });
+        }
+      })
+      .catch(() => {});
+  }, [refreshState]);
 
-  const showToast = (message: string, tone: 'success' | 'info' | 'error' = 'success') => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev, { id, message, tone }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3400);
-  };
-
-  const currentUser =
-    state.users.find((u) => u.id === state.currentUserId) || state.users[0];
-
-  const hasPembinaAccess = unlockedPanels.pembina;
-  const hasOsisAccess = unlockedPanels.osis || unlockedPanels.pembina;
-
-  const navigate = (
-    nextRoute: AppRoute,
-    options?: { friendId?: string; momentId?: string }
-  ) => {
-    if (options?.friendId) {
-      setFriendProfileId(options.friendId);
-    }
-    if (options?.momentId) {
-      setSelectedMomentId(options.momentId);
-    }
-    setRoute(nextRoute);
-    window.dispatchEvent(new CustomEvent('mading:scroll-top'));
-  };
-
-  const requestPanelAccess = (
-    targetRoute: AppRoute,
-    targetRole: 'osis' | 'pembina',
-    targetUserId?: string
-  ) => {
-    if (targetRole === 'pembina' && hasPembinaAccess) {
-      if (targetUserId) {
-        setState((prev) => ({ ...prev, currentUserId: targetUserId }));
+  // Listen for Service Worker notification clicks in PWA/APK mode
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const handleSwMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'mading:push-click') {
+        void refreshState();
+        const urlStr = typeof event.data.url === 'string' ? event.data.url : '';
+        if (urlStr.includes('keluh-kesan')) setRoute('keluh-kesan');
+        else if (urlStr.includes('karya-saya')) setRoute('karya-saya');
+        else if (urlStr.includes('bk')) setRoute('bk');
       }
+    };
+    navigator.serviceWorker.addEventListener('message', handleSwMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+  }, [refreshState]);
+
+  // Light polling when logged in so approvals / BK replies reflect automatically
+  useEffect(() => {
+    if (!authToken) return;
+    const timer = setInterval(() => {
+      void refreshState();
+    }, 12000);
+    return () => clearInterval(timer);
+  }, [authToken, refreshState]);
+
+  const hasPembinaAccess = panelStatus.pembina.unlocked;
+  const hasOsisAccess = panelStatus.osis.unlocked || panelStatus.pembina.unlocked;
+  const hasBkAccess = panelStatus.bk.unlocked;
+
+  const navigate = useCallback(
+    (nextRoute: AppRoute, options?: { friendId?: string; momentId?: string }) => {
+      if (PRIVATE_STUDENT_ROUTES.includes(nextRoute) && !currentUser) {
+        showToast('Silakan masuk akun terlebih dahulu untuk membuka halaman pribadi.', 'info');
+        setRoute('masuk');
+        window.dispatchEvent(new CustomEvent('mading:scroll-top'));
+        return;
+      }
+      if (nextRoute === 'profil-teman') {
+        const targetId = options?.friendId || friendProfileId;
+        if (!currentUser) {
+          showToast('Silakan masuk akun terlebih dahulu.', 'info');
+          setRoute('masuk');
+          return;
+        }
+        if (targetId === currentUser.id) {
+          setRoute('profil');
+          window.dispatchEvent(new CustomEvent('mading:scroll-top'));
+          return;
+        }
+        if (!hasPembinaAccess && !hasBkAccess) {
+          showToast(
+            'Profil siswa bersifat pribadi & terisolasi. Hanya pemilik akun yang berhak mengaksesnya.',
+            'error'
+          );
+          return;
+        }
+      }
+      if (options?.friendId) {
+        setFriendProfileId(options.friendId);
+      }
+      if (options?.momentId) {
+        setSelectedMomentId(options.momentId);
+      }
+      setRoute(nextRoute);
+      window.dispatchEvent(new CustomEvent('mading:scroll-top'));
+    },
+    [currentUser, friendProfileId, hasPembinaAccess, hasBkAccess, showToast]
+  );
+
+  const requestPanelAccess = (targetRoute: AppRoute, targetRole: PanelRole) => {
+    if (!currentUser) {
+      showToast('Masuk terlebih dahulu dengan akunmu sebelum membuka panel pengelola.', 'info');
+      navigate('masuk');
+      return;
+    }
+    if (targetRole === 'pembina' && hasPembinaAccess) {
       navigate(targetRoute);
       return;
     }
     if (targetRole === 'osis' && hasOsisAccess) {
-      if (targetUserId) {
-        setState((prev) => ({ ...prev, currentUserId: targetUserId }));
-      }
       navigate(targetRoute);
       return;
     }
-    setPanelAccessPrompt({ targetRole, targetRoute, targetUserId });
+    if (targetRole === 'bk' && hasBkAccess) {
+      navigate(targetRoute);
+      return;
+    }
+    setPanelAccessPrompt({ targetRole, targetRoute });
   };
 
   const closePanelAccessModal = () => {
     setPanelAccessPrompt(null);
   };
 
-  const verifyPanelAccessCode = (
-    code: string,
-    explicitRole?: 'osis' | 'pembina',
-    explicitRoute?: AppRoute,
-    explicitUserId?: string
-  ): { ok: boolean; error?: string } => {
-    const normalized = code.trim().toUpperCase();
+  const claimPanelPassword = async (
+    role: PanelRole,
+    password: string,
+    explicitRoute?: AppRoute
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!authToken) {
+      return { ok: false, error: 'Silakan masuk akun terlebih dahulu.' };
+    }
+    const res = await apiFetch('/api/auth/panel-claim', {
+      method: 'POST',
+      body: JSON.stringify({ role, password }),
+    });
+    if (!res.ok) {
+      return { ok: false, error: res.error };
+    }
+    setPanelAccessPrompt(null);
+    const label =
+      role === 'bk' ? 'Dashboard Guru BK' : role === 'pembina' ? 'Dashboard Pembina' : 'Panel Moderasi OSIS';
+    showToast(`Kata sandi ${label} berhasil ditetapkan & akses dibuka.`);
+    navigate(
+      explicitRoute ||
+        (role === 'bk' ? 'bk' : role === 'pembina' ? 'pembina' : 'moderasi-osis')
+    );
+    return { ok: true };
+  };
+
+  const verifyPanelAccessCode = async (
+    password: string,
+    explicitRole?: PanelRole,
+    explicitRoute?: AppRoute
+  ): Promise<{ ok: boolean; error?: string; needsSetup?: boolean }> => {
+    if (!authToken) {
+      return { ok: false, error: 'Silakan masuk akun terlebih dahulu sebelum membuka panel pengelola.' };
+    }
     const role = explicitRole || panelAccessPrompt?.targetRole || 'osis';
     const targetRoute =
       explicitRoute ||
       panelAccessPrompt?.targetRoute ||
-      (role === 'pembina' ? 'pembina' : 'moderasi-osis');
-    const targetUserId = explicitUserId || panelAccessPrompt?.targetUserId;
+      (role === 'bk' ? 'bk' : role === 'pembina' ? 'pembina' : 'moderasi-osis');
 
-    if (!normalized) {
-      return { ok: false, error: 'Masukkan kata sandi akses panel terlebih dahulu.' };
-    }
-
-    if (role === 'pembina') {
-      if (normalized !== PEMBINA_ACCESS_CODE) {
-        return {
-          ok: false,
-          error: 'Kata sandi akses Pembina / Guru tidak sesuai. Akses ditolak.',
-        };
-      }
-      setUnlockedPanels({ osis: true, pembina: true });
-      const pembinaUser =
-        state.users.find((u) => u.id === targetUserId) ||
-        state.users.find((u) => u.role === 'pembina');
-      if (pembinaUser) {
-        setState((prev) => ({ ...prev, currentUserId: pembinaUser.id }));
-      }
-      setPanelAccessPrompt(null);
-      showToast('Akses Panel Pembina & Guru berhasil dibuka.');
-      navigate(targetRoute);
-      return { ok: true };
-    }
-
-    // OSIS panel accepts OSIS code or Pembina oversight code
-    if (normalized === PEMBINA_ACCESS_CODE) {
-      setUnlockedPanels({ osis: true, pembina: true });
-      const pembinaUser = state.users.find((u) => u.role === 'pembina');
-      if (pembinaUser) {
-        setState((prev) => ({ ...prev, currentUserId: pembinaUser.id }));
-      }
-      setPanelAccessPrompt(null);
-      showToast('Akses Pengawasan Pembina pada Panel OSIS dibuka.');
-      navigate(targetRoute);
-      return { ok: true };
-    }
-
-    if (normalized !== OSIS_ACCESS_CODE) {
-      return {
-        ok: false,
-        error: 'Kata sandi akses OSIS tidak valid. Periksa kembali kode panel Anda.',
-      };
-    }
-
-    setUnlockedPanels((prev) => ({ ...prev, osis: true }));
-    const osisUser =
-      state.users.find((u) => u.id === targetUserId) ||
-      state.users.find((u) => u.role === 'osis');
-    if (osisUser) {
-      setState((prev) => ({ ...prev, currentUserId: osisUser.id }));
+    const res = await apiFetch('/api/auth/panel-unlock', {
+      method: 'POST',
+      body: JSON.stringify({ role, password }),
+    });
+    if (!res.ok) {
+      return { ok: false, error: res.error, needsSetup: res.needsSetup };
     }
     setPanelAccessPrompt(null);
-    showToast('Akses Panel Moderasi OSIS berhasil dibuka.');
+    const label =
+      role === 'bk' ? 'Dashboard Guru BK' : role === 'pembina' ? 'Panel Pembina & Guru' : 'Panel Moderasi OSIS';
+    showToast(`Akses ${label} berhasil dibuka.`);
     navigate(targetRoute);
     return { ok: true };
   };
 
-  const lockPanels = () => {
-    setUnlockedPanels({ osis: false, pembina: false });
-    setState((prev) => ({ ...prev, currentUserId: 'rina' }));
-    if (route === 'moderasi-osis' || route === 'pembina') {
-      navigate('beranda');
+  const lockPanels = async () => {
+    if (authToken) {
+      await apiFetch('/api/auth/panel-lock', { method: 'POST' });
     }
-    showToast('Akses panel OSIS & Pembina dikunci. Kembali ke tampilan Siswa.', 'info');
+    if (route === 'moderasi-osis' || route === 'pembina' || route === 'bk') {
+      navigate(currentUser ? 'beranda' : 'masuk');
+    }
+    showToast('Akses panel pengelola dikunci.', 'info');
+  };
+
+  const registerWithEmail: MadingContextValue['registerWithEmail'] = async (payload) => {
+    setAuthLoading(true);
+    try {
+      const res = await apiFetch<{ token: string; user: StudentUser; state: ScopedStatePayload }>(
+        '/api/auth/register',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            ...payload,
+            platformMode: payload.platformMode || detectPlatformMode(),
+          }),
+        },
+        null
+      );
+      if (!res.ok || !res.data) {
+        return { ok: false, error: res.error || 'Gagal mendaftar akun.' };
+      }
+      initialNotifsHydratedRef.current = false;
+      seenNotifIdsRef.current.clear();
+      persistStoredToken(res.data.token);
+      setAuthToken(res.data.token);
+      applyServerState(res.data.state);
+      showToast(`Selamat datang, ${res.data.user.nickname}! Akun pribadimu siap digunakan.`);
+      setRoute('beranda');
+      window.dispatchEvent(new CustomEvent('mading:scroll-top'));
+      return { ok: true };
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const loginWithPassword: MadingContextValue['loginWithPassword'] = async (
+    identifier,
+    password,
+    options
+  ) => {
+    setAuthLoading(true);
+    try {
+      const res = await apiFetch<{ token: string; user: StudentUser; state: ScopedStatePayload }>(
+        '/api/auth/login',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            identifier,
+            password,
+            platformMode: options?.platformMode || detectPlatformMode(),
+          }),
+        },
+        null
+      );
+      if (!res.ok || !res.data) {
+        return { ok: false, error: res.error || 'Gagal masuk.' };
+      }
+
+      const nextToken = res.data.token;
+      initialNotifsHydratedRef.current = false;
+      seenNotifIdsRef.current.clear();
+      persistStoredToken(nextToken);
+      setAuthToken(nextToken);
+      applyServerState(res.data.state);
+
+      let targetRoute: AppRoute = 'beranda';
+      if (options?.panelRole && options?.panelPassword) {
+        const unlock = await apiFetch(
+          '/api/auth/panel-unlock',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              role: options.panelRole,
+              password: options.panelPassword,
+            }),
+          },
+          nextToken
+        );
+        if (!unlock.ok) {
+          return {
+            ok: false,
+            error: unlock.error || 'Kata sandi akses panel pengelola tidak sesuai.',
+          };
+        }
+        targetRoute =
+          options.panelRole === 'bk'
+            ? 'bk'
+            : options.panelRole === 'pembina'
+              ? 'pembina'
+              : 'moderasi-osis';
+      }
+
+      showToast(`Selamat datang kembali, ${res.data.user.nickname}!`);
+      setRoute(targetRoute);
+      window.dispatchEvent(new CustomEvent('mading:scroll-top'));
+      return { ok: true, targetRoute };
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const loginWithGoogle: MadingContextValue['loginWithGoogle'] = async (credential, options) => {
+    setAuthLoading(true);
+    try {
+      const res = await apiFetch<{ token: string; user: StudentUser; state: ScopedStatePayload }>(
+        '/api/auth/google',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            credential,
+            classGrade: options?.classGrade,
+            nis: options?.nis,
+            platformMode: options?.platformMode || detectPlatformMode(),
+          }),
+        },
+        null
+      );
+      if (!res.ok || !res.data) {
+        return { ok: false, error: res.error || 'Gagal masuk dengan Google.' };
+      }
+      initialNotifsHydratedRef.current = false;
+      seenNotifIdsRef.current.clear();
+      persistStoredToken(res.data.token);
+      setAuthToken(res.data.token);
+      applyServerState(res.data.state);
+      showToast(`Masuk sebagai ${res.data.user.nickname} melalui Google!`);
+      setRoute('beranda');
+      window.dispatchEvent(new CustomEvent('mading:scroll-top'));
+      return { ok: true };
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const logout = async () => {
+    if (authToken) {
+      await apiFetch('/api/auth/logout', { method: 'POST' });
+    }
+    persistStoredToken(null);
+    setAuthToken(null);
+    setCurrentUser(null);
+    setUsers([]);
+    setNotifications([]);
+    seenNotifIdsRef.current.clear();
+    initialNotifsHydratedRef.current = false;
+    setPanelAccessPrompt(null);
+    setRoute('masuk');
+    window.dispatchEvent(new CustomEvent('mading:scroll-top'));
+    await refreshState();
+    showToast('Kamu telah keluar dari akun.', 'info');
   };
 
   const openFriendProfile = (userId: string) => {
+    if (!currentUser) {
+      showToast('Masuk terlebih dahulu untuk melanjutkan.', 'info');
+      navigate('masuk');
+      return;
+    }
     if (userId === currentUser.id) {
       navigate('profil');
       return;
     }
-    const exists = state.users.some((u) => u.id === userId);
-    setFriendProfileId(exists ? userId : 'dimas');
+    if (!hasPembinaAccess && !hasBkAccess) {
+      showToast(
+        'Privasi siswa dilindungi: profil pribadi siswa lain tidak dapat dibuka.',
+        'error'
+      );
+      return;
+    }
+    setFriendProfileId(userId);
     setSelectedArtworkId(null);
     setRoute('profil-teman');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.dispatchEvent(new CustomEvent('mading:scroll-top'));
   };
 
-  const toggleLikeArtwork = (artworkId: string) => {
-    setState((prev) => ({
-      ...prev,
-      artworks: prev.artworks.map((a) => {
-        if (a.id !== artworkId) return a;
-        const liked = !a.likedByMe;
-        return {
-          ...a,
-          likedByMe: liked,
-          likes: Math.max(0, a.likes + (liked ? 1 : -1)),
-        };
-      }),
-    }));
-  };
-
-  const addArtwork: MadingContextValue['addArtwork'] = (payload) => {
-    const newArt: Artwork = {
-      id: `art-${Date.now()}`,
-      title: payload.title,
-      category: payload.category,
-      authorId: currentUser.id,
-      authorName: currentUser.name,
-      authorClass: currentUser.classGrade,
-      authorNis: currentUser.nis,
-      description: payload.description,
-      imageUrl: payload.imageUrl,
-      poemExcerpt: payload.poemStanzas
-        ? payload.poemStanzas.split('\n').slice(0, 4).join('\n')
-        : undefined,
-      poemStanzas: payload.poemStanzas,
-      dateLabel: 'Baru saja',
-      createdAt: new Date().toISOString(),
-      likes: 0,
-      likedByMe: false,
-      commentsCount: 0,
-      status: 'menunggu_guru',
-      resolution: payload.category === 'Puisi' ? 'Teks Sastra' : '2400 x 1800 px',
-      fileSize: payload.fileSize || '1.8 MB',
-      fileFormat: payload.fileFormat || (payload.category === 'Puisi' ? 'TXT' : 'PNG'),
-    };
-    setState((prev) => ({
-      ...prev,
-      artworks: [newArt, ...prev.artworks],
-    }));
-    showToast('Karyamu dikirim! Menunggu persetujuan awal Guru Pembina sebelum kurasi OSIS.');
-    return newArt;
-  };
-
-  const confirmDeleteArtwork = () => {
-    if (!deleteTargetArtworkId) return;
-    const target = state.artworks.find((a) => a.id === deleteTargetArtworkId);
-    setState((prev) => ({
-      ...prev,
-      artworks: prev.artworks.filter((a) => a.id !== deleteTargetArtworkId),
-    }));
-    if (selectedArtworkId === deleteTargetArtworkId) {
-      setSelectedArtworkId(null);
+  const toggleLikeArtwork = async (artworkId: string) => {
+    if (!authToken) {
+      showToast('Masuk akun terlebih dahulu untuk memberi apresiasi karya.', 'info');
+      navigate('masuk');
+      return;
     }
-    setDeleteTargetArtworkId(null);
-    showToast(`Karya "${target?.title || ''}" berhasil dihapus dari mading.`, 'info');
+    const res = await apiFetch(`/api/artworks/${artworkId}/like`, { method: 'POST' });
+    if (!res.ok && res.error) showToast(res.error, 'error');
   };
 
-  const guruReviewInitialArtwork = (
+  const addArtwork: MadingContextValue['addArtwork'] = async (payload) => {
+    const res = await apiFetch<{ artwork: Artwork }>('/api/artworks', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok || !res.data) {
+      showToast(res.error || 'Gagal mengunggah karya.', 'error');
+      return null;
+    }
+    showToast('Karyamu dikirim! Menunggu persetujuan sebelum tampil publik di Galeri.');
+    return res.data.artwork;
+  };
+
+  const confirmDeleteArtwork = async () => {
+    if (!deleteTargetArtworkId) return;
+    const target = artworks.find((a) => a.id === deleteTargetArtworkId);
+    const res = await apiFetch(`/api/artworks/${deleteTargetArtworkId}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal menghapus karya.', 'error');
+      return;
+    }
+    if (selectedArtworkId === deleteTargetArtworkId) setSelectedArtworkId(null);
+    setDeleteTargetArtworkId(null);
+    showToast(`Karya "${target?.title || ''}" berhasil dihapus.`, 'info');
+  };
+
+  const guruReviewInitialArtwork = async (
     artworkId: string,
     decision: 'approve' | 'ditolak',
     reason?: string
   ) => {
-    const target = state.artworks.find((a) => a.id === artworkId);
-    if (!target) return;
-
-    const newLog: AuditLogEntry = {
-      id: `log-${Date.now()}`,
-      timeLabel: 'Baru saja',
-      sessionLabel: 'Persetujuan Awal Guru',
-      moderatorName: currentUser.name,
-      moderatorInitials: currentUser.avatarInitials,
-      actionType: decision === 'approve' ? 'setujui' : 'revisi',
-      actionLabel:
-        decision === 'approve' ? 'Loloskan ke Kurasi OSIS' : 'Tolak Unggahan Awal',
-      objectTitle: `${target.category}: ${target.title}`,
-      details:
-        decision === 'approve'
-          ? `Karya ${target.authorName} lolos pemeriksaan awal guru & diteruskan ke OSIS`
-          : `Penulis: ${target.authorName} · Catatan Guru: ${reason || 'Belum memenuhi tata tertib'}`,
-    };
-
-    setState((prev) => ({
-      ...prev,
-      artworks: prev.artworks.map((a) =>
-        a.id === artworkId
-          ? {
-              ...a,
-              status: decision === 'approve' ? 'menunggu_osis' : 'ditolak',
-              guruInitialApprovedAt: decision === 'approve' ? 'Baru saja' : a.guruInitialApprovedAt,
-              rejectedBy: decision === 'ditolak' ? 'guru' : undefined,
-              rejectionReason: decision === 'ditolak' ? reason : undefined,
-            }
-          : a
-      ),
-      auditLogs: [newLog, ...prev.auditLogs],
-    }));
-
+    const action = decision === 'approve' ? 'guru_initial_approve' : 'reject';
+    const res = await apiFetch(`/api/artworks/${artworkId}/moderate`, {
+      method: 'POST',
+      body: JSON.stringify({ action, reason }),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal memproses moderasi.', 'error');
+      return;
+    }
     showToast(
       decision === 'approve'
-        ? `Karya "${target.title}" disetujui Guru & diteruskan ke antrean kurasi OSIS!`
-        : `Karya "${target.title}" ditolak oleh Guru Pembina.`,
+        ? 'Karya disetujui Guru Pembina & diteruskan ke antrean OSIS!'
+        : 'Karya ditolak dengan catatan revisi.',
       decision === 'approve' ? 'success' : 'info'
     );
   };
 
-  const moderateArtwork = (
+  const moderateArtwork = async (
     artworkId: string,
     decision: 'tayang' | 'ditolak',
     reason?: string
   ) => {
-    const target = state.artworks.find((a) => a.id === artworkId);
-    if (!target) return;
-
-    const isPembina = currentUser.role === 'pembina' || hasPembinaAccess;
-
-    const nextStatus =
-      decision === 'ditolak'
-        ? 'ditolak'
-        : isPembina
-        ? 'tayang'
-        : 'menunggu_pengesahan_guru';
-
-    const newLog: AuditLogEntry = {
-      id: `log-${Date.now()}`,
-      timeLabel: 'Baru saja',
-      sessionLabel: isPembina ? 'Pengesahan Pembina' : 'Kurasi OSIS',
-      moderatorName: `${currentUser.name} (${isPembina ? 'Pembina' : 'OSIS'})`,
-      moderatorInitials: currentUser.avatarInitials,
-      actionType: decision === 'tayang' ? 'setujui' : 'revisi',
-      actionLabel:
-        decision === 'ditolak'
-          ? 'Minta Revisi Karya'
-          : isPembina
-          ? 'Sahkan & Tayangkan Karya'
-          : 'Setujui Kurasi OSIS',
-      objectTitle: `${target.category}: ${target.title}`,
-      details:
-        decision === 'ditolak'
-          ? `Penulis: ${target.authorName} · Catatan: ${reason || 'Perlu revisi redaksi'}`
-          : isPembina
-          ? `Karya ${target.authorName} · Disahkan Pembina & tayang di Galeri`
-          : `Karya ${target.authorName} · Disetujui OSIS, menunggu pengesahan akhir Guru Pembina`,
-    };
-
-    setState((prev) => ({
-      ...prev,
-      artworks: prev.artworks.map((a) =>
-        a.id === artworkId
-          ? {
-              ...a,
-              status: nextStatus,
-              osisApprovedAt: decision === 'tayang' ? 'Baru saja' : a.osisApprovedAt,
-              guruFinalApprovedAt:
-                decision === 'tayang' && isPembina ? 'Baru saja' : a.guruFinalApprovedAt,
-              rejectedBy: decision === 'ditolak' ? (isPembina ? 'guru' : 'osis') : undefined,
-              rejectionReason: decision === 'ditolak' ? reason : undefined,
-              filterWarning: undefined,
-            }
-          : a
-      ),
-      auditLogs: [newLog, ...prev.auditLogs],
-    }));
-
+    const action = decision === 'ditolak' ? 'reject' : 'osis_approve';
+    const res = await apiFetch(`/api/artworks/${artworkId}/moderate`, {
+      method: 'POST',
+      body: JSON.stringify({ action, reason }),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal memproses kurasi.', 'error');
+      return;
+    }
     showToast(
       decision === 'ditolak'
-        ? `Catatan revisi dikirim ke ${target.authorName}.`
-        : isPembina
-        ? `Karya "${target.title}" disahkan dan tayang di Galeri!`
-        : `Karya "${target.title}" disetujui OSIS! Menunggu pengesahan akhir Guru Pembina.`,
+        ? 'Catatan revisi dikirim ke siswa.'
+        : hasPembinaAccess
+          ? 'Karya disahkan dan langsung tayang publik di Galeri!'
+          : 'Karya disetujui OSIS & diteruskan untuk pengesahan Guru.',
       decision === 'ditolak' ? 'info' : 'success'
     );
   };
 
-  const guruFinalizeArtworkDecision = (
+  const guruFinalizeArtworkDecision = async (
     artworkId: string,
     approve: boolean,
     reason?: string
   ) => {
-    const target = state.artworks.find((a) => a.id === artworkId);
-    if (!target) return;
-
-    const newLog: AuditLogEntry = {
-      id: `log-${Date.now()}`,
-      timeLabel: 'Baru saja',
-      sessionLabel: 'Pengesahan Keputusan OSIS',
-      moderatorName: currentUser.name,
-      moderatorInitials: currentUser.avatarInitials,
-      actionType: approve ? 'setujui' : 'revisi',
-      actionLabel: approve ? 'Sahkan Keputusan OSIS' : 'Batalkan Persetujuan OSIS',
-      objectTitle: `${target.category}: ${target.title}`,
-      details: approve
-        ? `Keputusan OSIS disahkan Guru Pembina · Karya tayang ke Galeri`
-        : `Ditolak Pembina: ${reason || 'Keputusan OSIS perlu ditinjau ulang'}`,
-    };
-
-    setState((prev) => ({
-      ...prev,
-      artworks: prev.artworks.map((a) =>
-        a.id === artworkId
-          ? {
-              ...a,
-              status: approve ? 'tayang' : 'ditolak',
-              guruFinalApprovedAt: approve ? 'Baru saja' : undefined,
-              rejectedBy: approve ? undefined : 'guru',
-              rejectionReason: approve
-                ? undefined
-                : reason || 'Tidak disahkan oleh Guru Pembina. Harap perbaiki karya.',
-            }
-          : a
-      ),
-      auditLogs: [newLog, ...prev.auditLogs],
-    }));
-
+    const action = approve ? 'guru_final_approve' : 'reject';
+    const res = await apiFetch(`/api/artworks/${artworkId}/moderate`, {
+      method: 'POST',
+      body: JSON.stringify({ action, reason }),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal memproses pengesahan.', 'error');
+      return;
+    }
     showToast(
       approve
-        ? `Keputusan OSIS disahkan! "${target.title}" kini tayang di Galeri.`
-        : `Keputusan OSIS untuk "${target.title}" ditolak Pembina.`,
+        ? 'Karya disahkan dan kini tayang publik untuk semua orang!'
+        : 'Persetujuan karya dibatalkan dengan catatan.',
       approve ? 'success' : 'info'
     );
   };
 
-  const addAspiration: MadingContextValue['addAspiration'] = (payload) => {
-    const newAsp: Aspiration = {
-      id: `asp-${Date.now()}`,
-      category: payload.category,
-      topic: payload.topic.trim() || (payload.category === 'osis' ? 'Program OSIS' : 'Pembelajaran'),
-      message: payload.message.trim(),
-      authorId: currentUser.id,
-      authorLabel: payload.isAnonymous
-        ? `Anonim (Siswa ${currentUser.classGrade})`
-        : `${currentUser.name} · ${currentUser.classGrade}`,
-      isAnonymous: payload.isAnonymous,
-      timestampLabel: 'Baru saja',
-      createdAt: new Date().toISOString(),
-      status: 'menunggu',
-      supportsCount: 1,
-      supportedByMe: true,
-    };
-    setState((prev) => ({
-      ...prev,
-      aspirations: [newAsp, ...prev.aspirations],
-    }));
-    showToast('Keluh kesahmu dikirim secara rahasia ke Guru Pembina & OSIS.');
+  const bkModerateArtwork = async (
+    artworkId: string,
+    decision: 'tayang' | 'ditolak',
+    reason?: string
+  ) => {
+    const action = decision === 'tayang' ? 'publish_direct' : 'reject';
+    const res = await apiFetch(`/api/artworks/${artworkId}/moderate`, {
+      method: 'POST',
+      body: JSON.stringify({ action, reason }),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal memproses kurasi Guru BK.', 'error');
+      return;
+    }
+    showToast(
+      decision === 'tayang'
+        ? 'Karya disetujui Guru BK dan otomatis tayang publik!'
+        : 'Karya dikembalikan dengan catatan revisi.',
+      decision === 'tayang' ? 'success' : 'info'
+    );
   };
 
-  const deleteAspiration = (aspirationId: string) => {
-    setState((prev) => ({
-      ...prev,
-      aspirations: prev.aspirations.filter((a) => a.id !== aspirationId),
-    }));
+  const addAspiration: MadingContextValue['addAspiration'] = async (payload) => {
+    const res = await apiFetch<{ autoDetectedSensitive?: boolean }>('/api/aspirations', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal mengirim keluh kesah.', 'error');
+      return { ok: false };
+    }
+    const isSens = payload.isSensitive || payload.category === 'bk' || res.data?.autoDetectedSensitive;
+    if (isSens) {
+      showToast(
+        'Keluhan sensitif/pribadi diterima secara aman dan diteruskan EKSKLUSIF ke Guru BK (tidak tampil publik).'
+      );
+    } else {
+      showToast('Keluh kesah umum dikirim ke antrean moderasi Guru & OSIS.');
+    }
+    return { ok: true, autoDetectedSensitive: res.data?.autoDetectedSensitive };
+  };
+
+  const deleteAspiration = async (aspirationId: string) => {
+    const res = await apiFetch(`/api/aspirations/${aspirationId}`, { method: 'DELETE' });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal menghapus keluh kesah.', 'error');
+      return;
+    }
     showToast('Keluh kesan berhasil ditarik dan dihapus.', 'info');
   };
 
-  const toggleSupportAspiration = (aspirationId: string) => {
-    setState((prev) => ({
-      ...prev,
-      aspirations: prev.aspirations.map((a) => {
-        if (a.id !== aspirationId) return a;
-        const supported = !a.supportedByMe;
-        return {
-          ...a,
-          supportedByMe: supported,
-          supportsCount: Math.max(0, a.supportsCount + (supported ? 1 : -1)),
-        };
-      }),
-    }));
+  const toggleSupportAspiration = async (aspirationId: string) => {
+    if (!authToken) {
+      showToast('Masuk akun terlebih dahulu untuk mendukung aspirasi.', 'info');
+      navigate('masuk');
+      return;
+    }
+    const res = await apiFetch(`/api/aspirations/${aspirationId}/support`, { method: 'POST' });
+    if (!res.ok && res.error) showToast(res.error, 'error');
   };
 
-  const respondAspiration = (
+  const respondAspiration = async (
     aspirationId: string,
     status: AspirationStatus,
     responseMessage: string
   ) => {
-    const target = state.aspirations.find((a) => a.id === aspirationId);
-    if (!target) return;
-
-    const isPembina = currentUser.role === 'pembina' || hasPembinaAccess;
-    const cleanTargetStatus: 'diproses' | 'diterima' | 'selesai' =
-      status === 'diterima' || status === 'selesai' ? status : 'diproses';
-
-    const newLog: AuditLogEntry = {
-      id: `log-${Date.now()}`,
-      timeLabel: 'Baru saja',
-      sessionLabel: 'Advokasi Aspirasi',
-      moderatorName: currentUser.name,
-      moderatorInitials: currentUser.avatarInitials,
-      actionType: 'tanggapi',
-      actionLabel: isPembina
-        ? 'Sahkan Tanggapan Keluh Kesan'
-        : 'Ajukan Tanggapan OSIS',
-      objectTitle: `Aspirasi: ${target.topic}`,
-      details: isPembina
-        ? `Tanggapan disahkan Guru & dipublikasikan ke papan siswa`
-        : `Tanggapan OSIS diajukan dengan status "${cleanTargetStatus}" · Menunggu persetujuan Guru`,
-    };
-
-    setState((prev) => ({
-      ...prev,
-      aspirations: prev.aspirations.map((a) =>
-        a.id === aspirationId
-          ? {
-              ...a,
-              status: isPembina ? cleanTargetStatus : 'menunggu_pengesahan_guru',
-              officialResponse: {
-                responderName: currentUser.name,
-                responderRole: isPembina
-                  ? 'Guru Pembina OSIS'
-                  : 'Divisi Advokasi & Sarpras OSIS',
-                message: responseMessage,
-                respondedAt: 'Baru saja',
-                targetStatus: cleanTargetStatus,
-                approvedByGuru: isPembina,
-                guruApprovedAt: isPembina ? 'Baru saja' : undefined,
-              },
-            }
-          : a
-      ),
-      auditLogs: [newLog, ...prev.auditLogs],
-    }));
-
+    const res = await apiFetch(`/api/aspirations/${aspirationId}/respond`, {
+      method: 'POST',
+      body: JSON.stringify({ status, responseMessage }),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal mengirim tanggapan.', 'error');
+      return;
+    }
     showToast(
-      isPembina
-        ? 'Tanggapan resmi disahkan Guru Pembina dan tampil untuk siswa!'
-        : 'Tanggapan OSIS dikirim ke Guru Pembina untuk disahkan sebelum tampil ke siswa.'
+      hasPembinaAccess || hasBkAccess
+        ? 'Tanggapan resmi disahkan dan tampil publik untuk semua orang!'
+        : 'Tanggapan OSIS diajukan ke Guru Pembina untuk pengesahan publik.'
     );
   };
 
-  const guruApproveAspirationResponse = (
+  const guruApproveAspirationResponse = async (
     aspirationId: string,
     approve: boolean,
     editedMessage?: string,
     nextStatus?: 'diproses' | 'diterima' | 'selesai'
   ) => {
-    const target = state.aspirations.find((a) => a.id === aspirationId);
-    if (!target || !target.officialResponse) return;
-
-    const finalStatus = nextStatus || target.officialResponse.targetStatus || 'diterima';
-
-    const newLog: AuditLogEntry = {
-      id: `log-${Date.now()}`,
-      timeLabel: 'Baru saja',
-      sessionLabel: 'Pengesahan Tanggapan OSIS',
-      moderatorName: currentUser.name,
-      moderatorInitials: currentUser.avatarInitials,
-      actionType: approve ? 'tanggapi' : 'revisi',
-      actionLabel: approve ? 'Sahkan Tanggapan OSIS' : 'Kembalikan Tanggapan OSIS',
-      objectTitle: `Keluh Kesan: ${target.topic}`,
-      details: approve
-        ? 'Tanggapan OSIS disahkan Guru Pembina & kini dapat dilihat seluruh siswa'
-        : 'Tanggapan dikembalikan ke OSIS untuk direvisi ulang',
-    };
-
-    setState((prev) => ({
-      ...prev,
-      aspirations: prev.aspirations.map((a) => {
-        if (a.id !== aspirationId || !a.officialResponse) return a;
-        if (!approve) {
-          return {
-            ...a,
-            status: 'menunggu',
-            officialResponse: {
-              ...a.officialResponse,
-              approvedByGuru: false,
-              guruNote: 'Mohon perbaiki redaksi tanggapan sebelum diterbitkan ke siswa.',
-            },
-          };
-        }
-        return {
-          ...a,
-          status: finalStatus,
-          officialResponse: {
-            ...a.officialResponse,
-            message: editedMessage?.trim() || a.officialResponse.message,
-            targetStatus: finalStatus,
-            approvedByGuru: true,
-            guruApprovedAt: 'Baru saja',
-            guruNote: undefined,
-          },
-        };
+    const res = await apiFetch(`/api/aspirations/${aspirationId}/respond`, {
+      method: 'POST',
+      body: JSON.stringify({
+        approvePublish: approve,
+        responseMessage: editedMessage,
+        status: nextStatus,
       }),
-      auditLogs: [newLog, ...prev.auditLogs],
-    }));
-
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal memproses pengesahan tanggapan.', 'error');
+      return;
+    }
     showToast(
       approve
-        ? `Tanggapan untuk "${target.topic}" disahkan dan kini terlihat oleh siswa!`
-        : `Tanggapan dikembalikan ke OSIS untuk direvisi.`,
+        ? 'Tanggapan disahkan dan tampil publik di Mading!'
+        : 'Tanggapan dikembalikan ke OSIS untuk direvisi.',
       approve ? 'success' : 'info'
     );
   };
 
-  const addBirthdayWish = (momentId: string, message: string) => {
-    const trimmed = message.trim();
-    if (!trimmed) return;
-    const wish: BirthdayWish = {
-      id: `wish-${Date.now()}`,
-      momentId,
-      senderId: currentUser.id,
-      senderName: `${currentUser.name} (Saya)`,
-      senderClass: currentUser.classGrade,
-      isTeacher: currentUser.role === 'pembina',
-      message: trimmed,
-      timeLabel: 'Baru saja',
-    };
-    setState((prev) => ({
-      ...prev,
-      wishes: [wish, ...prev.wishes],
-    }));
+  const respondBkAspiration: MadingContextValue['respondBkAspiration'] = async (
+    aspirationId,
+    payload
+  ) => {
+    const res = await apiFetch(`/api/aspirations/${aspirationId}/respond-bk`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal menyimpan tindak lanjut BK.', 'error');
+      return;
+    }
+    showToast('Tindak lanjut & balasan privat Guru BK disimpan dan notifikasi dikirim ke siswa.');
+  };
+
+  const addBirthdayWish = async (momentId: string, message: string) => {
+    if (!authToken) {
+      showToast('Masuk akun terlebih dahulu untuk mengirim ucapan.', 'info');
+      navigate('masuk');
+      return;
+    }
+    const res = await apiFetch('/api/wishes', {
+      method: 'POST',
+      body: JSON.stringify({ momentId, message }),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal mengirim ucapan.', 'error');
+      return;
+    }
     showToast('Ucapan selamatmu sudah tertempel di Kalender Momen!');
   };
 
-  const deleteBirthdayWish = (wishId: string) => {
-    setState((prev) => ({
-      ...prev,
-      wishes: prev.wishes.filter((w) => w.id !== wishId),
-    }));
+  const deleteBirthdayWish = async (wishId: string) => {
+    const res = await apiFetch(`/api/wishes/${wishId}`, { method: 'DELETE' });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal menghapus ucapan.', 'error');
+      return;
+    }
     showToast('Ucapan dihapus.', 'info');
   };
 
-  const addCalendarMoment: MadingContextValue['addCalendarMoment'] = (payload) => {
-    if (!hasOsisAccess && !hasPembinaAccess) {
-      showToast('Hanya OSIS dan Guru Pembina yang berhak menambah acara kalender.', 'error');
+  const addCalendarMoment: MadingContextValue['addCalendarMoment'] = async (payload) => {
+    const res = await apiFetch<{ moment: CalendarMoment }>('/api/moments', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal menambah acara kalender.', 'error');
       return;
     }
-    const isPembina = currentUser.role === 'pembina' || hasPembinaAccess;
-    const newMomentId = `mom-${Date.now()}`;
-    const newMoment: CalendarMoment = {
-      id: newMomentId,
-      day: payload.day,
-      monthIndex: payload.monthIndex,
-      monthName: payload.monthName,
-      year: 2026,
-      type: payload.type,
-      title: payload.title,
-      subtitle: payload.subtitle,
-      featuredCount: 0,
-      statusLabel: isPembina ? 'Akan Datang' : 'Menunggu Pengesahan Guru',
-      approvedByGuru: isPembina,
-      proposedBy: currentUser.name,
-      updatedBy: currentUser.name,
-      editedByRole: isPembina ? 'pembina' : 'osis',
-    };
-    const newLog: AuditLogEntry = {
-      id: `log-${Date.now()}`,
-      timeLabel: 'Baru saja',
-      sessionLabel: 'Kalender Sekolah',
-      moderatorName: currentUser.name,
-      moderatorInitials: currentUser.avatarInitials,
-      actionType: 'setujui',
-      actionLabel: isPembina ? 'Tambah Acara Kalender' : 'Ajukan Acara Kalender',
-      objectTitle: `${payload.title} (${payload.day} ${payload.monthName})`,
-      details: isPembina
-        ? 'Acara kalender ditambahkan & disahkan Guru Pembina'
-        : 'Acara kalender diajukan OSIS · Menunggu pengesahan Guru Pembina',
-    };
-    setState((prev) => ({
-      ...prev,
-      moments: [...prev.moments, newMoment],
-      auditLogs: [newLog, ...prev.auditLogs],
-    }));
-    setSelectedMomentId(newMomentId);
-    showToast(
-      isPembina
-        ? `Acara "${payload.title}" ditambahkan & disahkan ke Kalender.`
-        : `Acara "${payload.title}" diajukan OSIS untuk disahkan Guru Pembina.`
-    );
+    if (res.data?.moment) setSelectedMomentId(res.data.moment.id);
+    showToast(`Acara "${payload.title}" disimpan ke Kalender.`);
   };
 
-  const updateCalendarMoment: MadingContextValue['updateCalendarMoment'] = (
+  const updateCalendarMoment: MadingContextValue['updateCalendarMoment'] = async (
     momentId,
     payload
   ) => {
-    if (!hasOsisAccess && !hasPembinaAccess) {
-      showToast('Hanya OSIS dan Guru Pembina yang berhak mengedit acara kalender.', 'error');
+    const res = await apiFetch(`/api/moments/${momentId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal memperbarui acara.', 'error');
       return;
     }
-    const target = state.moments.find((m) => m.id === momentId);
-    if (!target) return;
-    if (target.type === 'ulang-tahun') {
-      showToast('Acara ulang tahun siswa mengikuti pengaturan privasi profil siswa.', 'info');
-      return;
-    }
-
-    const isPembina = currentUser.role === 'pembina' || hasPembinaAccess;
-    const newLog: AuditLogEntry = {
-      id: `log-${Date.now()}`,
-      timeLabel: 'Baru saja',
-      sessionLabel: 'Edit Acara Kalender',
-      moderatorName: currentUser.name,
-      moderatorInitials: currentUser.avatarInitials,
-      actionType: 'revisi',
-      actionLabel: isPembina ? 'Perbarui Acara Kalender' : 'Usul Edit Acara (OSIS)',
-      objectTitle: `${payload.title} (${payload.day} ${payload.monthName})`,
-      details: isPembina
-        ? `Acara kalender diperbarui langsung oleh Guru Pembina`
-        : `Edit acara oleh OSIS · Menunggu pengesahan Guru Pembina`,
-    };
-
-    setState((prev) => ({
-      ...prev,
-      moments: prev.moments.map((m) =>
-        m.id === momentId
-          ? {
-              ...m,
-              day: payload.day,
-              monthIndex: payload.monthIndex,
-              monthName: payload.monthName,
-              type: payload.type,
-              title: payload.title,
-              subtitle: payload.subtitle,
-              approvedByGuru: isPembina ? true : false,
-              statusLabel: isPembina ? m.statusLabel || 'Terjadwal' : 'Menunggu Pengesahan Guru',
-              proposedBy: isPembina ? m.proposedBy : currentUser.name,
-              updatedBy: currentUser.name,
-              editedByRole: isPembina ? 'pembina' : 'osis',
-            }
-          : m
-      ),
-      auditLogs: [newLog, ...prev.auditLogs],
-    }));
-
-    showToast(
-      isPembina
-        ? `Acara "${payload.title}" berhasil diperbarui di Kalender.`
-        : `Edit acara "${payload.title}" disimpan OSIS & menunggu pengesahan Guru Pembina.`
-    );
+    showToast(`Acara "${payload.title}" berhasil diperbarui.`);
   };
 
-  const deleteCalendarMoment: MadingContextValue['deleteCalendarMoment'] = (momentId) => {
-    if (!hasOsisAccess && !hasPembinaAccess) {
-      showToast('Hanya OSIS dan Guru Pembina yang berhak menghapus acara kalender.', 'error');
+  const deleteCalendarMoment = async (momentId: string) => {
+    const res = await apiFetch(`/api/moments/${momentId}`, { method: 'DELETE' });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal menghapus acara.', 'error');
       return;
     }
-    const target = state.moments.find((m) => m.id === momentId);
-    if (!target || target.type === 'ulang-tahun') return;
-    const newLog: AuditLogEntry = {
-      id: `log-${Date.now()}`,
-      timeLabel: 'Baru saja',
-      sessionLabel: 'Kalender Sekolah',
-      moderatorName: currentUser.name,
-      moderatorInitials: currentUser.avatarInitials,
-      actionType: 'tegur',
-      actionLabel: 'Hapus Acara Kalender',
-      objectTitle: `${target.title} (${target.day} ${target.monthName})`,
-      details: `Acara kalender dihapus oleh ${currentUser.name}`,
-    };
-    setState((prev) => ({
-      ...prev,
-      moments: prev.moments.filter((m) => m.id !== momentId),
-      auditLogs: [newLog, ...prev.auditLogs],
-    }));
-    showToast(`Acara "${target.title}" dihapus dari kalender.`, 'info');
+    showToast('Acara dihapus dari kalender.', 'info');
   };
 
-  const guruApproveMoment = (momentId: string, approve: boolean) => {
-    const mom = state.moments.find((m) => m.id === momentId);
-    if (!mom) return;
-    setState((prev) => ({
-      ...prev,
-      moments: approve
-        ? prev.moments.map((m) =>
-            m.id === momentId
-              ? { ...m, approvedByGuru: true, statusLabel: 'Akan Datang' }
-              : m
-          )
-        : prev.moments.filter((m) => m.id !== momentId),
-    }));
+  const guruApproveMoment = async (momentId: string, approve: boolean) => {
+    const res = await apiFetch(`/api/moments/${momentId}/approve-guru`, {
+      method: 'POST',
+      body: JSON.stringify({ approve }),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal mengesahkan acara kalender.', 'error');
+      return;
+    }
     showToast(
-      approve
-        ? `Acara "${mom.title}" disahkan dan tampil di Kalender Sekolah.`
-        : `Usulan acara "${mom.title}" ditolak oleh Guru Pembina.`,
+      approve ? 'Acara kalender disahkan Pembina.' : 'Usulan acara ditolak Pembina.',
       approve ? 'success' : 'info'
     );
   };
 
-  const submitReport = (reason: string) => {
+  const submitReport = async (reason: string) => {
     if (!reportTarget) return;
-    const newReport: ViolationReport = {
-      id: `rep-${Date.now()}`,
-      code: `#LP-2026-${Math.floor(10 + Math.random() * 89)}`,
-      targetType: reportTarget.type,
-      targetId: reportTarget.id,
-      targetTitle: reportTarget.title,
-      reason: reason.trim(),
-      reporterCount: 1,
-      status: 'terbuka',
-      createdAt: 'Baru saja',
-    };
-    setState((prev) => ({
-      ...prev,
-      reports: [newReport, ...prev.reports],
-    }));
+    if (!authToken) {
+      showToast('Masuk akun terlebih dahulu untuk mengirim laporan.', 'info');
+      navigate('masuk');
+      return;
+    }
+    const res = await apiFetch('/api/reports', {
+      method: 'POST',
+      body: JSON.stringify({
+        targetType: reportTarget.type,
+        targetId: reportTarget.id,
+        targetTitle: reportTarget.title,
+        reason,
+      }),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal mengirim laporan.', 'error');
+      return;
+    }
     setReportTarget(null);
-    showToast('Laporan Anda diteruskan ke tim pengawas mading OSIS & Guru Pembina.', 'info');
+    showToast('Laporan diteruskan ke pengawas mading OSIS & Guru Pembina.', 'info');
   };
 
-  const resolveReport = (
+  const resolveReport = async (
     reportId: string,
     action: 'diabaikan' | 'dihapus' | 'eskalasi'
   ) => {
-    const rep = state.reports.find((r) => r.id === reportId);
-    if (!rep) return;
-
-    const isPembina = currentUser.role === 'pembina' || hasPembinaAccess;
-
-    const newLog: AuditLogEntry = {
-      id: `log-${Date.now()}`,
-      timeLabel: 'Baru saja',
-      sessionLabel: 'Laporan Komunitas',
-      moderatorName: currentUser.name,
-      moderatorInitials: currentUser.avatarInitials,
-      actionType: 'tegur',
-      actionLabel: isPembina
-        ? action === 'dihapus'
-          ? 'Hapus Konten & Tegur'
-          : action === 'eskalasi'
-          ? 'Eskalasi Pembina'
-          : 'Abaikan Laporan'
-        : `Ajukan Keputusan OSIS (${action})`,
-      objectTitle: `${rep.code} · ${rep.targetTitle}`,
-      details: isPembina
-        ? `Keputusan final Pembina: ${action}`
-        : `Usulan tindakan OSIS (${action}) menunggu persetujuan Guru Pembina`,
-    };
-
-    setState((prev) => ({
-      ...prev,
-      reports: prev.reports.map((r) =>
-        r.id === reportId
-          ? isPembina
-            ? { ...r, status: action, guruConfirmed: true }
-            : {
-                ...r,
-                proposedAction: action,
-                proposedBy: currentUser.name,
-                guruConfirmed: false,
-              }
-          : r
-      ),
-      auditLogs: [newLog, ...prev.auditLogs],
-    }));
-    showToast(
-      isPembina
-        ? `Laporan ${rep.code} diselesaikan oleh Pembina.`
-        : `Usulan tindakan OSIS untuk ${rep.code} dikirim ke Pembina untuk disahkan.`
-    );
-  };
-
-  const guruConfirmReportDecision = (reportId: string, approve: boolean) => {
-    const rep = state.reports.find((r) => r.id === reportId);
-    if (!rep) return;
-    const actionToApply = rep.proposedAction || 'diabaikan';
-    const newLog: AuditLogEntry = {
-      id: `log-${Date.now()}`,
-      timeLabel: 'Baru saja',
-      sessionLabel: 'Pengesahan Laporan',
-      moderatorName: currentUser.name,
-      moderatorInitials: currentUser.avatarInitials,
-      actionType: 'tegur',
-      actionLabel: approve ? 'Sahkan Keputusan Laporan OSIS' : 'Tolak Usulan Laporan OSIS',
-      objectTitle: `${rep.code} · ${rep.targetTitle}`,
-      details: approve
-        ? `Pembina mengesahkan tindakan "${actionToApply}" dari OSIS`
-        : 'Pembina membuka kembali laporan untuk peninjauan ulang',
-    };
-
-    setState((prev) => ({
-      ...prev,
-      reports: prev.reports.map((r) =>
-        r.id === reportId
-          ? approve
-            ? { ...r, status: actionToApply, guruConfirmed: true }
-            : { ...r, status: 'terbuka', proposedAction: undefined, guruConfirmed: false }
-          : r
-      ),
-      auditLogs: [newLog, ...prev.auditLogs],
-    }));
-    showToast(
-      approve
-        ? `Keputusan OSIS untuk ${rep.code} disahkan Pembina.`
-        : `Usulan OSIS untuk ${rep.code} ditolak Pembina.`,
-      approve ? 'success' : 'info'
-    );
-  };
-
-  const updateProfile = (updates: Partial<StudentUser>) => {
-    setState((prev) => ({
-      ...prev,
-      users: prev.users.map((u) =>
-        u.id === currentUser.id ? { ...u, ...updates } : u
-      ),
-    }));
-    showToast('Perubahan profil & privasi kalender tersimpan.');
-  };
-
-  const updateStudentRole = (userId: string, role: UserRole) => {
-    const user = state.users.find((u) => u.id === userId);
-    setState((prev) => ({
-      ...prev,
-      users: prev.users.map((u) => (u.id === userId ? { ...u, role } : u)),
-    }));
-    if (user) {
-      showToast(
-        `Peran ${user.name} diperbarui menjadi ${
-          role === 'osis' ? 'Moderator OSIS' : role === 'pembina' ? 'Pembina' : 'Siswa'
-        }.`
-      );
-    }
-  };
-
-  const toggleStudentActive = (userId: string) => {
-    const user = state.users.find((u) => u.id === userId);
-    setState((prev) => ({
-      ...prev,
-      users: prev.users.map((u) =>
-        u.id === userId ? { ...u, isActive: !u.isActive } : u
-      ),
-    }));
-    if (user) {
-      showToast(
-        user.isActive
-          ? `Akun ${user.name} dinonaktifkan sementara.`
-          : `Akun ${user.name} diaktifkan kembali.`,
-        'info'
-      );
-    }
-  };
-
-  const importStudents: MadingContextValue['importStudents'] = (rows) => {
-    const importedUsers: StudentUser[] = rows.map((row, idx) => {
-      const parts = row.name.trim().split(' ');
-      const initials =
-        parts.length >= 2
-          ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-          : row.name.slice(0, 2).toUpperCase();
-      return {
-        id: `imp-${Date.now()}-${idx}`,
-        name: row.name,
-        nickname: parts[0] || row.name,
-        nis: row.nis,
-        email: row.email,
-        classGrade: row.classGrade,
-        role: 'siswa',
-        roleTitle: 'Siswa Terdaftar (Impor CSV)',
-        bio: 'Siswa aktif SMK BM AL IKHLAS.',
-        birthDay: row.birthDay,
-        birthMonth: row.birthMonth,
-        birthdayOptIn: true,
-        isActive: true,
-        isNewStudent: true,
-        avatarInitials: initials,
-      };
+    const res = await apiFetch(`/api/reports/${reportId}/resolve`, {
+      method: 'POST',
+      body: JSON.stringify({ action }),
     });
-
-    const newLog: AuditLogEntry = {
-      id: `log-${Date.now()}`,
-      timeLabel: 'Baru saja',
-      sessionLabel: 'Sinkronisasi CSV',
-      moderatorName: currentUser.name,
-      moderatorInitials: currentUser.avatarInitials,
-      actionType: 'impor',
-      actionLabel: 'Impor Data Siswa',
-      objectTitle: `${importedUsers.length} Akun Siswa Baru`,
-      details: 'Sinkronisasi CSV belajar.id · Tahun kelahiran dirahasiakan otomatis',
-    };
-
-    setState((prev) => ({
-      ...prev,
-      users: [...importedUsers, ...prev.users],
-      auditLogs: [newLog, ...prev.auditLogs],
-    }));
-
-    showToast(`${importedUsers.length} data siswa berhasil diimpor ke direktori sekolah!`);
-  };
-
-  const addStudentManual: MadingContextValue['addStudentManual'] = (payload) => {
-    const parts = payload.name.trim().split(' ');
-    const initials =
-      parts.length >= 2
-        ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-        : payload.name.slice(0, 2).toUpperCase();
-    const newUser: StudentUser = {
-      id: `usr-${Date.now()}`,
-      name: payload.name,
-      nickname: parts[0] || payload.name,
-      nis: payload.nis,
-      email: payload.email,
-      classGrade: payload.classGrade,
-      role: payload.role,
-      roleTitle:
-        payload.role === 'osis' ? 'Pengurus Mading OSIS' : 'Siswa Aktif',
-      bio: 'Anggota baru komunitas Mading SMK BM AL IKHLAS.',
-      birthDay: '15',
-      birthMonth: 'November',
-      birthdayOptIn: true,
-      isActive: true,
-      isNewStudent: true,
-      avatarInitials: initials,
-    };
-    setState((prev) => ({
-      ...prev,
-      users: [newUser, ...prev.users],
-    }));
-    showToast(`Akun ${payload.name} berhasil ditambahkan.`);
-  };
-
-  const updatePolicy = (limit: number, autoFilter: boolean) => {
-    setState((prev) => ({
-      ...prev,
-      dailyUploadLimit: limit,
-      autoFilterEnabled: autoFilter,
-    }));
-    showToast('Kebijakan batas unggahan & filter bahasa diperbarui.');
-  };
-
-  const loginAsUser = (userId: string) => {
-    const target = state.users.find((u) => u.id === userId);
-    if (!target) return;
-    if (target.role === 'osis') {
-      requestPanelAccess('moderasi-osis', 'osis', userId);
+    if (!res.ok) {
+      showToast(res.error || 'Gagal memproses laporan.', 'error');
       return;
     }
-    if (target.role === 'pembina') {
-      requestPanelAccess('pembina', 'pembina', userId);
-      return;
-    }
-    setUnlockedPanels({ osis: false, pembina: false });
-    setState((prev) => ({ ...prev, currentUserId: userId }));
-    showToast(`Masuk sebagai ${target.name} (Siswa)`);
-    navigate('beranda');
+    showToast('Tindakan laporan diproses.');
   };
 
-  const loginWithCredentials = (
-    identifier: string,
-    panelAccessCode?: string
-  ): { ok: boolean; error?: string; targetRoute?: AppRoute } => {
-    const norm = identifier.trim().toLowerCase();
-    const match = state.users.find(
-      (u) =>
-        u.email.toLowerCase() === norm ||
-        u.nis.toLowerCase() === norm ||
-        u.nickname.toLowerCase() === norm ||
-        u.name.toLowerCase() === norm
+  const guruConfirmReportDecision = async (reportId: string, approve: boolean) => {
+    const res = await apiFetch(`/api/reports/${reportId}/confirm-guru`, {
+      method: 'POST',
+      body: JSON.stringify({ approve }),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal mengonfirmasi keputusan laporan.', 'error');
+      return;
+    }
+    showToast(approve ? 'Keputusan laporan disahkan.' : 'Usulan laporan ditolak.', 'info');
+  };
+
+  const updateProfile = async (updates: Partial<StudentUser>) => {
+    const res = await apiFetch('/api/account/profile', {
+      method: 'PUT',
+      body: JSON.stringify(updates),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal memperbarui profil.', 'error');
+      return;
+    }
+    showToast('Perubahan profil & privasi tersimpan.');
+  };
+
+  const updateNotificationSettings = async (
+    settings: Partial<NotificationSettings>
+  ): Promise<boolean> => {
+    const res = await apiFetch('/api/account/notification-settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal menyimpan pengaturan notifikasi.', 'error');
+      return false;
+    }
+    showToast('Pengaturan notifikasi diperbarui.');
+    return true;
+  };
+
+  const markNotificationsRead = async (id?: string) => {
+    if (!authToken) return;
+    await apiFetch('/api/notifications/read', {
+      method: 'POST',
+      body: JSON.stringify({ id }),
+    });
+  };
+
+  const triggerTestPush = async () => {
+    if (!authToken) return;
+    const res = await apiFetch<{ notification?: AppNotification }>('/api/push/test', {
+      method: 'POST',
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal mengirim uji notifikasi.', 'error');
+      return;
+    }
+    const title = res.data?.notification?.title || 'Uji Notifikasi Mading SMK BM AL IKHLAS';
+    const body =
+      res.data?.notification?.body ||
+      'Notifikasi luar aplikasi aktif untuk akunmu.';
+    const shownLocally = await showLocalSystemNotification(title, body);
+    showToast(
+      shownLocally
+        ? 'Uji notifikasi sistem & push terkirim!'
+        : 'Uji notifikasi tercatat di kotak masuk aplikasi (aktifkan izin notifikasi browser untuk pop-up luar app).'
     );
-
-    if (match && match.role === 'pembina') {
-      const code = (panelAccessCode || '').trim().toUpperCase();
-      if (code !== PEMBINA_ACCESS_CODE) {
-        return {
-          ok: false,
-          error:
-            'Akun Guru Pembina wajib memasukkan Kata Sandi Akses Panel Pembina yang valid.',
-        };
-      }
-      setUnlockedPanels({ osis: true, pembina: true });
-      setState((prev) => ({ ...prev, currentUserId: match.id }));
-      showToast(`Selamat datang, ${match.name}! Akses Panel Pembina aktif.`);
-      return { ok: true, targetRoute: 'pembina' };
-    }
-
-    if (match && match.role === 'osis') {
-      const code = (panelAccessCode || '').trim().toUpperCase();
-      if (code !== OSIS_ACCESS_CODE && code !== PEMBINA_ACCESS_CODE) {
-        return {
-          ok: false,
-          error:
-            'Akun Pengurus OSIS wajib memasukkan Kata Sandi Akses Panel OSIS yang valid.',
-        };
-      }
-      setUnlockedPanels((prev) => ({
-        osis: true,
-        pembina: code === PEMBINA_ACCESS_CODE ? true : prev.pembina,
-      }));
-      setState((prev) => ({ ...prev, currentUserId: match.id }));
-      showToast(`Selamat datang, ${match.nickname}! Akses Panel OSIS aktif.`);
-      return { ok: true, targetRoute: 'moderasi-osis' };
-    }
-
-    setUnlockedPanels({ osis: false, pembina: false });
-    if (match) {
-      setState((prev) => ({ ...prev, currentUserId: match.id }));
-      showToast(`Selamat datang kembali, ${match.nickname}!`);
-      return { ok: true, targetRoute: 'beranda' };
-    }
-    // Fallback to Rina if student enters custom email
-    setState((prev) => ({ ...prev, currentUserId: 'rina' }));
-    showToast('Selamat datang di Mading SMK BM AL IKHLAS!');
-    return { ok: true, targetRoute: 'beranda' };
   };
 
-  const registerStudentAccount: MadingContextValue['registerStudentAccount'] = (
-    payload
-  ) => {
-    const parts = payload.name.trim().split(' ');
-    const initials =
-      parts.length >= 2
-        ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-        : payload.name.slice(0, 2).toUpperCase();
-    const newId = `stu-${Date.now()}`;
-    const newStudent: StudentUser = {
-      id: newId,
-      name: payload.name,
-      nickname: parts[0] || payload.name,
-      nis: payload.nis,
-      email: payload.email,
-      classGrade: payload.classGrade,
-      role: 'siswa',
-      roleTitle: 'Siswa Terdaftar',
-      bio: 'Anggota baru Mading SMK BM AL IKHLAS.',
-      birthDay: payload.birthDay,
-      birthMonth: payload.birthMonth,
-      birthdayOptIn: payload.birthdayOptIn,
-      isActive: true,
-      isNewStudent: true,
-      avatarInitials: initials,
-    };
-
-    setUnlockedPanels({ osis: false, pembina: false });
-    setState((prev) => ({
-      ...prev,
-      users: [newStudent, ...prev.users],
-      currentUserId: newId,
-    }));
-    showToast(`Akun ${payload.name} terverifikasi! Selamat datang di Mading SMK BM AL IKHLAS.`);
-    navigate('beranda');
+  const updateStudentRole = async (userId: string, role: UserRole) => {
+    const res = await apiFetch(`/api/admin/users/${userId}/role`, {
+      method: 'PUT',
+      body: JSON.stringify({ role }),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal memperbarui peran pengguna.', 'error');
+      return;
+    }
+    showToast('Peran pengguna diperbarui.');
   };
 
-  const resetDemoData = () => {
-    localStorage.removeItem(STORAGE_KEY);
-    setState(DEFAULT_STATE);
-    showToast('Data demo Mading SMK BM AL IKHLAS dikembalikan ke awal.', 'info');
+  const toggleStudentActive = async (userId: string) => {
+    const res = await apiFetch(`/api/admin/users/${userId}/toggle-active`, {
+      method: 'POST',
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal memperbarui status akun.', 'error');
+      return;
+    }
+    showToast('Status keaktifan akun diperbarui.', 'info');
   };
+
+  const importStudents: MadingContextValue['importStudents'] = async (rows) => {
+    const res = await apiFetch<{ count: number; skipped?: number }>('/api/admin/users/import', {
+      method: 'POST',
+      body: JSON.stringify({ rows }),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal mengimpor data akun.', 'error');
+      return false;
+    }
+    const addedCount = res.data?.count ?? rows.length;
+    showToast(
+      addedCount > 0
+        ? `${addedCount} data akun berhasil ditambahkan.`
+        : 'Tidak ada data baru ditambahkan (email/NIS sudah terdaftar).'
+    );
+    return true;
+  };
+
+  const addStudentManual: MadingContextValue['addStudentManual'] = async (payload) => {
+    return importStudents([
+      {
+        name: payload.name,
+        nis: payload.nis,
+        classGrade: payload.classGrade,
+        email: payload.email,
+        birthDay: '15',
+        birthMonth: 'November',
+        role: payload.role,
+      },
+    ]);
+  };
+
+  const updatePolicy = async (limit: number, autoFilter: boolean) => {
+    const res = await apiFetch('/api/admin/policy', {
+      method: 'PUT',
+      body: JSON.stringify({ limit, autoFilter }),
+    });
+    if (!res.ok) {
+      showToast(res.error || 'Gagal memperbarui kebijakan mading.', 'error');
+      return;
+    }
+    showToast('Kebijakan mading diperbarui.');
+  };
+
+  const unreadNotificationCount = notifications.filter((n) => !n.isRead).length;
 
   return (
     <MadingContext.Provider
       value={{
         route,
         navigate,
+        authToken,
+        authLoading,
+        googleClientId,
         currentUser,
-        users: state.users,
-        artworks: state.artworks,
-        aspirations: state.aspirations,
-        moments: state.moments,
-        wishes: state.wishes,
-        reports: state.reports,
-        auditLogs: state.auditLogs,
-        announcements: state.announcements,
-        dailyUploadLimit: state.dailyUploadLimit,
-        autoFilterEnabled: state.autoFilterEnabled,
-        unlockedPanels,
+        users,
+        artworks,
+        aspirations,
+        moments,
+        wishes,
+        reports,
+        auditLogs,
+        announcements,
+        notifications,
+        unreadNotificationCount,
+        dailyUploadLimit,
+        autoFilterEnabled,
+        panelStatus,
         hasOsisAccess,
         hasPembinaAccess,
+        hasBkAccess,
         panelAccessPrompt,
         requestPanelAccess,
         closePanelAccessModal,
+        claimPanelPassword,
         verifyPanelAccessCode,
         lockPanels,
+        registerWithEmail,
+        loginWithPassword,
+        loginWithGoogle,
+        logout,
+        refreshState,
         selectedArtworkId,
         openDetailModal: (id) => setSelectedArtworkId(id),
         closeDetailModal: () => setSelectedArtworkId(null),
@@ -1423,11 +1355,13 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
         guruReviewInitialArtwork,
         moderateArtwork,
         guruFinalizeArtworkDecision,
+        bkModerateArtwork,
         addAspiration,
         deleteAspiration,
         toggleSupportAspiration,
         respondAspiration,
         guruApproveAspirationResponse,
+        respondBkAspiration,
         addBirthdayWish,
         deleteBirthdayWish,
         addCalendarMoment,
@@ -1437,15 +1371,14 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
         resolveReport,
         guruConfirmReportDecision,
         updateProfile,
+        updateNotificationSettings,
+        markNotificationsRead,
+        triggerTestPush,
         updateStudentRole,
         toggleStudentActive,
         importStudents,
         addStudentManual,
         updatePolicy,
-        loginAsUser,
-        loginWithCredentials,
-        registerStudentAccount,
-        resetDemoData,
       }}
     >
       {children}
@@ -1455,8 +1388,6 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
 
 export function useMading() {
   const ctx = useContext(MadingContext);
-  if (!ctx) {
-    throw new Error('useMading must be used within MadingProvider');
-  }
+  if (!ctx) throw new Error('useMading must be used within MadingProvider');
   return ctx;
 }

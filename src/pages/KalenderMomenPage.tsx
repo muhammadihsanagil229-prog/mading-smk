@@ -39,6 +39,7 @@ export function KalenderMomenPage() {
     currentUser,
     hasOsisAccess,
     hasPembinaAccess,
+    hasBkAccess,
     requestPanelAccess,
     selectedMomentId,
     setSelectedMomentId,
@@ -618,16 +619,19 @@ export function KalenderMomenPage() {
                     </span>
                   )}
 
-                  {activeMoment.studentId && (
-                    <button
-                      type="button"
-                      onClick={() => openFriendProfile(activeMoment.studentId!)}
-                      className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-primary-container hover:underline cursor-pointer"
-                    >
-                      <UserCircle className="w-4 h-4" />
-                      <span>Lihat Profil &amp; Karya Siswa</span>
-                    </button>
-                  )}
+                  {activeMoment.studentId &&
+                    (activeMoment.studentId === currentUser?.id ||
+                      hasPembinaAccess ||
+                      hasBkAccess) && (
+                      <button
+                        type="button"
+                        onClick={() => openFriendProfile(activeMoment.studentId!)}
+                        className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-primary-container hover:underline cursor-pointer"
+                      >
+                        <UserCircle className="w-4 h-4" />
+                        <span>Lihat Profil &amp; Karya Siswa</span>
+                      </button>
+                    )}
 
                   {/* Edit / Delete Controls for OSIS & Guru ONLY */}
                   {canEditCalendar && activeMoment.type !== 'ulang-tahun' && (
@@ -707,7 +711,7 @@ export function KalenderMomenPage() {
                     </div>
                   ) : (
                     activeWishes.map((wish) => {
-                      const isMine = wish.senderId === currentUser.id;
+                      const isMine = Boolean(currentUser && wish.senderId === currentUser.id);
                       const initial = wish.senderName.charAt(0).toUpperCase();
                       return (
                         <div

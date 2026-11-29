@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
 import {
   ArrowRight,
   BadgeCheck,
+  Bell,
+  BellOff,
+  BellRing,
   Cake,
   Camera,
   ChevronDown,
   FileText,
+  Globe,
   Heart,
   HelpCircle,
   Home,
@@ -18,10 +21,13 @@ import {
   Pin,
   Save,
   School,
+  Send,
   Shield,
+  ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 import { useMading } from '../context/MadingContext';
+import { usePushNotifications } from '../hooks/usePushNotifications';
 import {
   MotionCover,
   ScrollWordTitle,
@@ -60,22 +66,67 @@ const MONTHS = [
 ];
 
 export function ProfilSiswaPage() {
-  const { currentUser, artworks, updateProfile, navigate, showToast } = useMading();
-  const pageRef = useRef<HTMLDivElement>(null);
-  useGsapScrollContainers(pageRef, []);
+  const {
+    authToken,
+    currentUser,
+    artworks,
+    updateProfile,
+    updateNotificationSettings,
+    triggerTestPush,
+    logout,
+    navigate,
+    showToast,
+  } = useMading();
 
-  const [name, setName] = useState(currentUser.name);
-  const [nickname, setNickname] = useState(currentUser.nickname);
+  const {
+    isSupported,
+    permission,
+    isSubscribed,
+    isIframeBlocked,
+    busy: pushBusy,
+    subscribePush,
+    unsubscribePush,
+  } = usePushNotifications();
+
+  const pageRef = useRef<HTMLDivElement>(null);
+  useGsapScrollContainers(pageRef, [Boolean(currentUser)]);
+
+  const [name, setName] = useState(currentUser?.name || '');
+  const [nickname, setNickname] = useState(currentUser?.nickname || '');
   const [classGrade, setClassGrade] = useState(() =>
-    resolveClassOption(currentUser.classGrade, currentUser.role)
+    resolveClassOption(currentUser?.classGrade || 'TJKT', currentUser?.role)
   );
-  const [birthDay, setBirthDay] = useState(currentUser.birthDay);
-  const [birthMonth, setBirthMonth] = useState(currentUser.birthMonth);
-  const [birthdayOptIn, setBirthdayOptIn] = useState(currentUser.birthdayOptIn);
-  const [avatarUrl, setAvatarUrl] = useState<string | undefined>(currentUser.avatarUrl);
+  const [birthDay, setBirthDay] = useState(currentUser?.birthDay || '15');
+  const [birthMonth, setBirthMonth] = useState(currentUser?.birthMonth || 'November');
+  const [birthdayOptIn, setBirthdayOptIn] = useState(currentUser?.birthdayOptIn ?? true);
+  const [avatarUrl, setAvatarUrl] = useState<string | undefined>(currentUser?.avatarUrl);
   const [savedNotice, setSavedNotice] = useState(false);
 
+  const [pushEnabled, setPushEnabled] = useState(
+    currentUser?.notificationSettings?.pushEnabled ?? true
+  );
+  const [alertOnArtwork, setAlertOnArtwork] = useState(
+    currentUser?.notificationSettings?.alertOnArtwork ?? true
+  );
+  const [alertOnAspiration, setAlertOnAspiration] = useState(
+    currentUser?.notificationSettings?.alertOnAspiration ?? true
+  );
+  const [alertOnBk, setAlertOnBk] = useState(
+    currentUser?.notificationSettings?.alertOnBk ?? true
+  );
+  const [emailAlertEnabled, setEmailAlertEnabled] = useState(
+    currentUser?.notificationSettings?.emailAlertEnabled ?? false
+  );
+  const [webhookEnabled, setWebhookEnabled] = useState(
+    currentUser?.notificationSettings?.webhookEnabled ?? false
+  );
+  const [externalWebhookUrl, setExternalWebhookUrl] = useState(
+    currentUser?.notificationSettings?.externalWebhookUrl || ''
+  );
+  const [savingNotif, setSavingNotif] = useState(false);
+
   useEffect(() => {
+    if (!currentUser) return;
     setName(currentUser.name);
     setNickname(currentUser.nickname);
     setClassGrade(resolveClassOption(currentUser.classGrade, currentUser.role));
@@ -83,19 +134,63 @@ export function ProfilSiswaPage() {
     setBirthMonth(currentUser.birthMonth);
     setBirthdayOptIn(currentUser.birthdayOptIn);
     setAvatarUrl(currentUser.avatarUrl);
+    if (currentUser.notificationSettings) {
+      setPushEnabled(currentUser.notificationSettings.pushEnabled);
+      setAlertOnArtwork(currentUser.notificationSettings.alertOnArtwork);
+      setAlertOnAspiration(currentUser.notificationSettings.alertOnAspiration);
+      setAlertOnBk(currentUser.notificationSettings.alertOnBk);
+      setEmailAlertEnabled(currentUser.notificationSettings.emailAlertEnabled);
+      setWebhookEnabled(currentUser.notificationSettings.webhookEnabled);
+      setExternalWebhookUrl(currentUser.notificationSettings.externalWebhookUrl || '');
+    }
   }, [currentUser]);
+
+  if (!currentUser) {
+    return (
+      <div className="max-w-[560px] mx-auto px-4 py-16">
+        <div className="bg-surface-container-lowest rounded-[24px] p-6 sm:p-8 shadow-lg border border-surface-container text-center flex flex-col items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-primary-fixed text-primary flex items-center justify-center">
+            <Lock className="w-6 h-6" />
+          </div>
+          <h1 className="font-display text-2xl font-extrabold text-on-surface">
+            Profil Akun Pribadi
+          </h1>
+          <p className="text-sm text-secondary leading-relaxed">
+            Setiap akun siswa SMK BM AL IKHLAS bersifat pribadi dan terisolasi. Silakan masuk atau buat akun mandiri untuk mengelola profil dan notifikasi perangkatmu.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => navigate('masuk')}
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-primary-container hover:bg-primary text-white text-sm font-bold cursor-pointer"
+            >
+              Masuk Akun
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('daftar')}
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface text-sm font-bold cursor-pointer"
+            >
+              Daftar Akun Baru
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const myArtworks = artworks.filter((a) => a.authorId === currentUser.id);
   const publishedCount = myArtworks.filter((a) => a.status === 'tayang').length;
   const totalLikes = myArtworks.reduce((sum, a) => sum + a.likes, 0);
 
-  const initials = name
-    .trim()
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0].toUpperCase())
-    .join('') || currentUser.avatarInitials;
+  const initials =
+    name
+      .trim()
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0].toUpperCase())
+      .join('') || currentUser.avatarInitials;
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -116,7 +211,7 @@ export function ProfilSiswaPage() {
   const handleReset = () => {
     setName(currentUser.name);
     setNickname(currentUser.nickname);
-    setClassGrade(currentUser.classGrade);
+    setClassGrade(resolveClassOption(currentUser.classGrade, currentUser.role));
     setBirthDay(currentUser.birthDay);
     setBirthMonth(currentUser.birthMonth);
     setBirthdayOptIn(currentUser.birthdayOptIn);
@@ -127,7 +222,7 @@ export function ProfilSiswaPage() {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    updateProfile({
+    void updateProfile({
       name: name.trim(),
       nickname: nickname.trim() || name.trim().split(' ')[0],
       classGrade,
@@ -139,6 +234,50 @@ export function ProfilSiswaPage() {
     });
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 2000);
+  };
+
+  const handleToggleBrowserPush = async () => {
+    if (isSubscribed) {
+      await unsubscribePush(authToken);
+      await updateNotificationSettings({ pushEnabled: false });
+      setPushEnabled(false);
+      showToast('Langganan notifikasi push perangkat dinonaktifkan.', 'info');
+    } else {
+      const res = await subscribePush(authToken);
+      if (res.ok) {
+        setPushEnabled(true);
+        await updateNotificationSettings({ pushEnabled: true });
+        showToast(res.message, 'success');
+      } else {
+        showToast(res.message, 'info');
+      }
+    }
+  };
+
+  const handleSaveNotifications = async () => {
+    if (webhookEnabled && externalWebhookUrl.trim()) {
+      try {
+        const parsed = new URL(externalWebhookUrl.trim());
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+          showToast('URL webhook harus menggunakan http:// atau https://', 'error');
+          return;
+        }
+      } catch {
+        showToast('Format URL webhook tidak valid.', 'error');
+        return;
+      }
+    }
+    setSavingNotif(true);
+    await updateNotificationSettings({
+      pushEnabled,
+      alertOnArtwork,
+      alertOnAspiration,
+      alertOnBk,
+      emailAlertEnabled,
+      webhookEnabled,
+      externalWebhookUrl: externalWebhookUrl.trim(),
+    });
+    setSavingNotif(false);
   };
 
   return (
@@ -158,9 +297,10 @@ export function ProfilSiswaPage() {
       </nav>
 
       {/* Page Title */}
-      <MotionCover delay={0.04} className="max-w-[760px] mb-6 lg:mb-8">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-surface-container-high text-on-surface-variant text-xs font-bold tracking-wider uppercase mb-2">
-          <span>Pengaturan Akun &amp; Privasi</span>
+      <MotionCover delay={0.04} className="max-w-[780px] mb-6 lg:mb-8">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-emerald-50 text-leaf-green text-xs font-bold tracking-wider uppercase mb-2">
+          <ShieldCheck className="w-3.5 h-3.5" />
+          <span>Akun Pribadi Terisolasi · Pemilik Tunggal</span>
         </div>
         <ScrollWordTitle
           as="h1"
@@ -173,15 +313,15 @@ export function ProfilSiswaPage() {
           ]}
         />
         <p className="text-base sm:text-lg text-secondary mt-2 leading-relaxed">
-          Kelola data diri, foto profil, dan pengaturan privasi tampilan momen di mading sekolah.
+          Data diri, draf karya, riwayat keluh kesah pribadi, dan pengaturan notifikasi luar aplikasi hanya bisa dibuka oleh dirimu sendiri saat login.
         </p>
       </MotionCover>
 
       {/* Main Content */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Form Card */}
-        <div className="lg:col-span-8 flex flex-col">
-          <div className="bg-surface-container-lowest rounded-[20px] rounded-tr-[48px] shadow-sm p-6 sm:p-8 relative overflow-hidden border border-surface-container">
+        {/* Left Column */}
+        <div className="lg:col-span-8 flex flex-col gap-6">
+          <div className="bg-surface-container-lowest rounded-[20px] rounded-tr-[48px] shadow-sm p-5 sm:p-8 relative overflow-hidden border border-surface-container">
             <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary-container via-primary to-primary-fixed" />
 
             {/* Avatar & Identity Header */}
@@ -204,7 +344,7 @@ export function ProfilSiswaPage() {
                 </div>
                 <span
                   className="absolute bottom-0 right-0 bg-tertiary text-white p-1 rounded-full shadow-sm flex items-center justify-center"
-                  title="Siswa Aktif Terverifikasi"
+                  title="Akun Pribadi Terverifikasi"
                 >
                   <BadgeCheck className="w-3.5 h-3.5" />
                 </span>
@@ -215,19 +355,21 @@ export function ProfilSiswaPage() {
                   <h2 className="font-display text-xl font-bold text-on-surface">{name}</h2>
                   <span className="bg-surface-container-high text-on-surface-variant text-xs font-bold px-2.5 py-0.5 rounded-md">
                     {currentUser.role === 'osis'
-                      ? 'Moderator OSIS'
+                      ? 'Pengurus OSIS'
                       : currentUser.role === 'pembina'
-                      ? 'Guru Pembina'
+                      ? 'Pembina Guru'
+                      : currentUser.role === 'bk'
+                      ? 'Guru BK'
                       : 'Siswa Aktif'}
                   </span>
                 </div>
                 <p className="text-sm text-secondary mb-3">
-                  Foto ini akan terpajang saat karyamu terbit di rubrik mading mingguan.
+                  Profil lengkapmu terisolasi dan tidak dapat diintip siswa lain. Hanya nama dan kelas yang tampil pada karya publik yang disetujui.
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
                   <label
                     htmlFor="foto-input"
-                    className="cursor-pointer inline-flex items-center gap-2 bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface text-sm font-bold px-3.5 py-2 rounded-lg shadow-xs"
+                    className="min-h-[44px] cursor-pointer inline-flex items-center gap-2 bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface text-sm font-bold px-4 py-2 rounded-lg shadow-xs"
                   >
                     <Camera className="w-4 h-4 text-primary-container" />
                     <span>Ganti Foto</span>
@@ -246,9 +388,8 @@ export function ProfilSiswaPage() {
 
             <div className="h-px w-full bg-surface-container mb-6" />
 
-            {/* Form */}
+            {/* Profile Form */}
             <form onSubmit={handleSave} className="space-y-4">
-              {/* Nama Lengkap */}
               <div className="space-y-1.5">
                 <label className="block text-sm font-bold text-on-surface" htmlFor="nama-lengkap">
                   Nama Lengkap <span className="text-primary-container">*</span>
@@ -261,10 +402,8 @@ export function ProfilSiswaPage() {
                   onChange={(e) => setName(e.target.value)}
                   className="w-full h-11 px-3.5 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface text-sm rounded-lg outline-none focus:ring-2 focus:ring-primary-container transition-all"
                 />
-                <p className="text-xs text-secondary">Sesuai dengan nama sah yang tertera di buku induk siswa.</p>
               </div>
 
-              {/* Nama Panggilan */}
               <div className="space-y-1.5">
                 <label className="block text-sm font-bold text-on-surface" htmlFor="nama-panggilan">
                   Nama Panggilan
@@ -276,16 +415,12 @@ export function ProfilSiswaPage() {
                   onChange={(e) => setNickname(e.target.value)}
                   className="w-full h-11 px-3.5 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface text-sm rounded-lg outline-none focus:ring-2 focus:ring-primary-container transition-all"
                 />
-                <p className="text-xs text-secondary">
-                  Nama ini akan digunakan pada sapaan hangat di rubrik Keluh Kesan.
-                </p>
               </div>
 
-              {/* Kelas & NIS */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                 <div className="space-y-1.5">
                   <label className="block text-sm font-bold text-on-surface" htmlFor="kelas-siswa">
-                    Kelas <span className="text-primary-container">*</span>
+                    Kelas / Bagian <span className="text-primary-container">*</span>
                   </label>
                   <div className="relative">
                     <select
@@ -307,10 +442,10 @@ export function ProfilSiswaPage() {
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <label className="block text-sm font-bold text-on-surface" htmlFor="nis-siswa">
-                      Nomor Induk Siswa (NIS)
+                      NIS / Identitas
                     </label>
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold text-secondary bg-surface-container px-2 py-0.5 rounded">
-                      <Lock className="w-3 h-3" /> Terkunci
+                      <Lock className="w-3 h-3" /> Privat
                     </span>
                   </div>
                   <div className="relative">
@@ -318,20 +453,18 @@ export function ProfilSiswaPage() {
                       id="nis-siswa"
                       type="text"
                       readOnly
-                      value={currentUser.nis}
+                      value={currentUser.nis || '-'}
                       className="w-full h-11 px-3.5 bg-surface-container-high/60 text-secondary font-mono text-sm rounded-lg cursor-not-allowed select-none outline-none"
                     />
                     <Lock className="w-4 h-4 text-secondary/60 absolute right-3 top-1/2 -translate-y-1/2" />
                   </div>
-                  <p className="text-xs text-secondary">Data diverifikasi oleh Tata Usaha Sekolah.</p>
                 </div>
               </div>
 
-              {/* Email Sekolah */}
               <div className="space-y-1.5 pt-1">
                 <div className="flex items-center justify-between">
-                  <label className="block text-sm font-bold text-on-surface" htmlFor="email-sekolah">
-                    Email Sekolah (@belajar.id)
+                  <label className="block text-sm font-bold text-on-surface" htmlFor="email-akun">
+                    Email Akun Terhubung
                   </label>
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-tertiary bg-tertiary-fixed/40 px-2 py-0.5 rounded">
                     <MailCheck className="w-3.5 h-3.5" /> Terverifikasi
@@ -340,14 +473,13 @@ export function ProfilSiswaPage() {
                 <div className="relative">
                   <School className="w-4 h-4 text-secondary absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
-                    id="email-sekolah"
+                    id="email-akun"
                     type="email"
                     readOnly
                     value={currentUser.email}
                     className="w-full h-11 pl-10 pr-3.5 bg-surface-container-high/60 text-secondary text-sm rounded-lg cursor-not-allowed select-none outline-none"
                   />
                 </div>
-                <p className="text-xs text-secondary">Akun SSO belajar.id terhubung otomatis ke sistem mading.</p>
               </div>
 
               <div className="pt-3">
@@ -362,7 +494,7 @@ export function ProfilSiswaPage() {
                       Pengaturan Momen &amp; Privasi Kalender
                     </h3>
                     <p className="text-sm text-secondary mt-0.5">
-                      Standar perlindungan data pribadi dan keikutsertaan dalam Kalender Momen sekolah.
+                      Atur keikutsertaan hari kelahiranmu di Kalender Momen sekolah (tahun kelahiran tetap dirahasiakan).
                     </p>
                   </div>
                   <span className="hidden sm:inline-flex p-2 rounded-xl bg-primary-fixed/40 text-primary-container">
@@ -370,7 +502,6 @@ export function ProfilSiswaPage() {
                   </span>
                 </div>
 
-                {/* Hari & Bulan Kelahiran */}
                 <div className="space-y-1.5">
                   <span className="block text-sm font-bold text-on-surface">Hari &amp; Bulan Kelahiran</span>
                   <div className="grid grid-cols-2 gap-3">
@@ -378,11 +509,12 @@ export function ProfilSiswaPage() {
                       <select
                         value={birthDay}
                         onChange={(e) => setBirthDay(e.target.value)}
+                        aria-label="Tanggal lahir"
                         className="w-full h-11 px-3.5 pr-8 bg-surface-container-low text-on-surface text-sm rounded-lg outline-none focus:ring-2 focus:ring-primary-container appearance-none cursor-pointer tabular-nums"
                       >
-                        {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0')).map((d) => (
-                          <option key={d} value={d.replace(/^0/, '')}>
-                            {parseInt(d, 10)}
+                        {Array.from({ length: 31 }, (_, i) => String(i + 1)).map((d) => (
+                          <option key={d} value={d}>
+                            {d}
                           </option>
                         ))}
                       </select>
@@ -392,6 +524,7 @@ export function ProfilSiswaPage() {
                       <select
                         value={birthMonth}
                         onChange={(e) => setBirthMonth(e.target.value)}
+                        aria-label="Bulan lahir"
                         className="w-full h-11 px-3.5 pr-8 bg-surface-container-low text-on-surface text-sm rounded-lg outline-none focus:ring-2 focus:ring-primary-container appearance-none cursor-pointer"
                       >
                         {MONTHS.map((m) => (
@@ -403,16 +536,8 @@ export function ProfilSiswaPage() {
                       <ChevronDown className="w-4 h-4 text-secondary absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 text-xs text-secondary mt-1">
-                    <Info className="w-3.5 h-3.5 text-tertiary shrink-0" />
-                    <span>
-                      Hanya tanggal dan bulan yang digunakan untuk ucapan di Kalender Momen sekolah. Tahun kelahiran
-                      disimpan aman dan dirahasiakan.
-                    </span>
-                  </div>
                 </div>
 
-                {/* Opt-In Card */}
                 <div className="bg-primary-fixed/30 rounded-2xl p-4 sm:p-5">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1">
@@ -426,9 +551,7 @@ export function ProfilSiswaPage() {
                         </label>
                       </div>
                       <p className="text-xs sm:text-sm text-secondary mt-2 leading-relaxed">
-                        Jika aktif, hanya nama depan, kelas, dan tanggal lahirmu yang tampil di kalender sekolah agar
-                        teman sekelas bisa mengirimkan kartu ucapan. Tahun lahir tidak pernah ditampilkan demi keamanan
-                        privasi data siswa.
+                        Jika aktif, hanya nama depan, kelas, dan tanggal lahirmu yang tampil di kalender sekolah agar teman sekelas bisa mengirim kartu ucapan.
                       </p>
                     </div>
                     <label className="relative inline-flex items-center cursor-pointer pt-0.5 shrink-0">
@@ -444,7 +567,7 @@ export function ProfilSiswaPage() {
                   </div>
                   <div className="mt-3 pt-2 flex items-center gap-1.5 text-xs font-bold text-on-surface-variant">
                     <Shield className="w-4 h-4 text-tertiary" />
-                    <span>Privasi Terproteksi: Sesuai Panduan Etik &amp; Keamanan Data Digital Sekolah</span>
+                    <span>Privasi Terproteksi: Isolasi Akun &amp; Perlindungan Data Siswa</span>
                   </div>
                 </div>
               </div>
@@ -454,38 +577,218 @@ export function ProfilSiswaPage() {
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="w-full sm:w-auto px-5 h-11 rounded-lg hover:bg-surface-container transition-colors text-sm font-bold text-on-surface cursor-pointer"
+                  className="w-full sm:w-auto px-5 min-h-[44px] rounded-lg hover:bg-surface-container transition-colors text-sm font-bold text-on-surface cursor-pointer"
                 >
                   Reset Perubahan
                 </button>
                 <button
                   type="submit"
-                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 text-white text-sm font-bold h-11 px-6 rounded-lg shadow-sm transition-all cursor-pointer ${
+                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 text-white text-sm font-bold min-h-[44px] px-6 rounded-lg shadow-sm transition-all cursor-pointer ${
                     savedNotice ? 'bg-leaf-green' : 'bg-primary-container hover:bg-primary'
                   }`}
                 >
                   <Save className="w-4 h-4" />
-                  <span>{savedNotice ? 'Tersimpan!' : 'Simpan Perubahan'}</span>
+                  <span>{savedNotice ? 'Tersimpan!' : 'Simpan Perubahan Profil'}</span>
                 </button>
-              </div>
-
-              {/* Footer Account Links */}
-              <div className="pt-4">
-                <div className="h-px w-full bg-surface-container" />
-                <div className="pt-4 flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs text-secondary">Terakhir diperbarui: Hari ini · Sinkronisasi aktif</p>
-                  <button
-                    type="button"
-                    onClick={() => navigate('masuk')}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-error hover:text-primary transition-colors py-1 px-2.5 rounded-md hover:bg-error-container/30 cursor-pointer"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span>Keluar / Ganti Akun</span>
-                  </button>
-                </div>
               </div>
             </form>
           </div>
+
+          {/* OUT-OF-APP & PUSH NOTIFICATIONS SETTINGS CARD */}
+          <section className="bg-surface-container-lowest rounded-[20px] shadow-sm p-5 sm:p-8 border border-surface-container flex flex-col gap-5">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="w-11 h-11 rounded-xl bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+                  <BellRing className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="font-display text-xl font-extrabold text-on-surface">
+                    Notifikasi di Luar Aplikasi &amp; Web Push
+                  </h2>
+                  <p className="text-xs sm:text-sm text-secondary mt-0.5 leading-relaxed">
+                    Terima pemberitahuan langsung di perangkat atau saluran eksternal saat karya disetujui/ditolak atau ada balasan privat dari Guru BK.
+                  </p>
+                </div>
+              </div>
+
+              <span
+                className={`self-start px-2.5 py-1 rounded-md text-xs font-bold whitespace-nowrap ${
+                  permission === 'granted'
+                    ? 'bg-emerald-50 text-leaf-green'
+                    : permission === 'denied'
+                    ? 'bg-error-container text-error'
+                    : 'bg-amber-50 text-amber-800'
+                }`}
+              >
+                {permission === 'granted'
+                  ? isSubscribed
+                    ? 'Web Push Aktif'
+                    : 'Notifikasi Sistem Aktif'
+                  : permission === 'denied'
+                  ? 'Izin Diblokir Browser'
+                  : permission === 'unsupported'
+                  ? 'Tidak Didukung Perangkat'
+                  : 'Belum Diaktifkan'}
+              </span>
+            </div>
+
+            {(isIframeBlocked || permission === 'denied') && (
+              <div className="p-3.5 rounded-xl bg-amber-50 text-amber-900 text-xs leading-relaxed flex items-start gap-2.5">
+                <Info className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>
+                  Izin notifikasi sistem diblokir oleh pengaturan browser atau mode pratinjau tersemat. Kamu tetap menerima seluruh pembaruan di <strong>Kotak Masuk Lonceng</strong> di aplikasi, dan bisa menambahkan <strong>Webhook / Email Eksternal</strong> di bawah atau membuka aplikasi di tab/PWA penuh.
+                </span>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                disabled={pushBusy || !isSupported}
+                onClick={() => {
+                  void handleToggleBrowserPush();
+                }}
+                className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 ${
+                  isSubscribed
+                    ? 'bg-surface-container-low hover:bg-surface-container text-on-surface'
+                    : 'bg-primary-container hover:bg-primary text-white shadow-xs'
+                }`}
+              >
+                {isSubscribed ? <BellOff className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
+                <span>
+                  {pushBusy
+                    ? 'Memproses Izin...'
+                    : isSubscribed
+                    ? 'Nonaktifkan Push Perangkat'
+                    : 'Aktifkan Notifikasi Push Perangkat'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  void triggerTestPush();
+                }}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Send className="w-4 h-4 text-primary" />
+                <span>Kirim Uji Notifikasi</span>
+              </button>
+            </div>
+
+            {/* Event Preferences */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <label className="flex items-center justify-between p-3.5 rounded-xl bg-surface-container-low cursor-pointer">
+                <div>
+                  <span className="text-xs font-bold text-on-surface block">Status Karya Mading</span>
+                  <span className="text-[11px] text-secondary">Disetujui publik atau revisi</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={alertOnArtwork}
+                  onChange={(e) => setAlertOnArtwork(e.target.checked)}
+                  className="w-4 h-4 accent-primary-container"
+                />
+              </label>
+
+              <label className="flex items-center justify-between p-3.5 rounded-xl bg-surface-container-low cursor-pointer">
+                <div>
+                  <span className="text-xs font-bold text-on-surface block">Tanggapan Keluh Kesah</span>
+                  <span className="text-[11px] text-secondary">Saat OSIS/Pembina menanggapi</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={alertOnAspiration}
+                  onChange={(e) => setAlertOnAspiration(e.target.checked)}
+                  className="w-4 h-4 accent-primary-container"
+                />
+              </label>
+
+              <label className="flex items-center justify-between p-3.5 rounded-xl bg-surface-container-low cursor-pointer">
+                <div>
+                  <span className="text-xs font-bold text-on-surface block">Pesan Privat Guru BK</span>
+                  <span className="text-[11px] text-secondary">Jadwal &amp; balasan konseling</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={alertOnBk}
+                  onChange={(e) => setAlertOnBk(e.target.checked)}
+                  className="w-4 h-4 accent-primary-container"
+                />
+              </label>
+
+              <label className="flex items-center justify-between p-3.5 rounded-xl bg-surface-container-low cursor-pointer">
+                <div>
+                  <span className="text-xs font-bold text-on-surface block">Ringkasan Email Eksternal</span>
+                  <span className="text-[11px] text-secondary">Saat layanan SMTP/relay dikonfigurasi</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={emailAlertEnabled}
+                  onChange={(e) => setEmailAlertEnabled(e.target.checked)}
+                  className="w-4 h-4 accent-primary-container"
+                />
+              </label>
+            </div>
+
+            {/* External Webhook Option */}
+            <div className="p-4 rounded-xl bg-surface-container-low flex flex-col gap-2.5">
+              <label className="flex items-center justify-between cursor-pointer">
+                <div className="flex items-center gap-2">
+                  <Globe className="w-4 h-4 text-primary" />
+                  <span className="text-xs font-bold text-on-surface">
+                    Aktifkan Pengiriman Webhook Eksternal (Discord / Telegram / ntfy / Custom)
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={webhookEnabled}
+                  onChange={(e) => setWebhookEnabled(e.target.checked)}
+                  className="w-4 h-4 accent-primary-container"
+                />
+              </label>
+              {webhookEnabled && (
+                <div>
+                  <label htmlFor="external-webhook-url" className="text-[11px] font-bold text-secondary block mb-1">
+                    URL Webhook Tujuan (Opsional)
+                  </label>
+                  <input
+                    id="external-webhook-url"
+                    type="url"
+                    value={externalWebhookUrl}
+                    onChange={(e) => setExternalWebhookUrl(e.target.value)}
+                    placeholder="https://ntfy.sh/topik-kamu atau URL webhook eksternal..."
+                    className="w-full h-11 px-3 rounded-lg bg-surface-container-lowest text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1 border-t border-surface-container">
+              <button
+                type="button"
+                disabled={savingNotif}
+                onClick={() => {
+                  void handleSaveNotifications();
+                }}
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-on-surface hover:opacity-90 disabled:opacity-60 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Save className="w-4 h-4" />
+                <span>{savingNotif ? 'Menyimpan...' : 'Simpan Pengaturan Notifikasi'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  void logout();
+                }}
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold text-error hover:bg-error-container/30 px-4 py-2 rounded-xl cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Keluar dari Akun</span>
+              </button>
+            </div>
+          </section>
         </div>
 
         {/* Right Editorial Sidebar (4 cols) */}
@@ -565,7 +868,7 @@ export function ProfilSiswaPage() {
             <button
               type="button"
               onClick={() => navigate('karya-saya')}
-              className="inline-flex items-center justify-between w-full p-2.5 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors text-xs font-bold text-on-surface cursor-pointer"
+              className="min-h-[44px] inline-flex items-center justify-between w-full p-3 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors text-xs font-bold text-on-surface cursor-pointer"
             >
               <span>Kelola Semua Karyaku</span>
               <ArrowRight className="w-4 h-4" />
@@ -576,10 +879,9 @@ export function ProfilSiswaPage() {
           <div className="bg-surface-container-low rounded-[20px] p-5 text-xs text-secondary leading-relaxed">
             <div className="flex items-center gap-2 font-bold text-on-surface mb-1">
               <HelpCircle className="w-4 h-4 text-primary-container" />
-              <span>Butuh Koreksi Data Induk?</span>
+              <span>Privasi &amp; Keamanan Akun</span>
             </div>
-            Jika ada kesalahan pada NIS atau penulisan nama sah, silakan hubungi tim Redaksi OSIS atau staf Tata Usaha
-            di Gedung A.
+            Akun ini terisolasi ketat oleh sistem. Tidak ada siswa lain yang dapat membuka profil, draf, atau pesan pribadi milikmu.
           </div>
         </div>
       </div>

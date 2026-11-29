@@ -35,16 +35,37 @@ export function UnggahKaryaPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   useGsapScrollContainers(pageRef, []);
 
-  const [title, setTitle] = useState('Sekolah & Warisan Budaya');
+  const [title, setTitle] = useState('');
   const [category, setCategory] = useState<ArtworkCategory>('Lukisan');
-  const [description, setDescription] = useState(
-    'Eksplorasi cat air dan motif batik kawung yang menggambarkan suasana gerbang sekolah saat pagi hari.'
-  );
+  const [description, setDescription] = useState('');
   const [poemText, setPoemText] = useState('');
   const [imageUrl, setImageUrl] = useState<string>(LOCAL_IMAGES.halamanSekolah);
-  const [fileName, setFileName] = useState('sketsa_seni_budaya_rina.png');
+  const [fileName, setFileName] = useState('halaman_sekolah.jpg');
   const [fileSize, setFileSize] = useState('2,4 MB');
   const [copyrightChecked, setCopyrightChecked] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
+  if (!currentUser) {
+    return (
+      <div className="max-w-[540px] mx-auto px-4 py-16">
+        <div className="bg-surface-container-lowest rounded-[24px] p-6 sm:p-8 shadow-lg border border-surface-container text-center flex flex-col items-center gap-4">
+          <h1 className="font-display text-2xl font-extrabold text-on-surface">
+            Unggah Karya ke Mading
+          </h1>
+          <p className="text-sm text-secondary">
+            Silakan masuk akun terlebih dahulu agar karyamu terhubung aman dengan identitas pribadimu.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('masuk')}
+            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-primary-container text-white text-sm font-bold cursor-pointer"
+          >
+            Masuk Akun
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -64,7 +85,7 @@ export function UnggahKaryaPage() {
     reader.readAsDataURL(file);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
       showToast('Mohon isi judul karya terlebih dahulu.', 'error');
@@ -75,7 +96,8 @@ export function UnggahKaryaPage() {
       return;
     }
 
-    addArtwork({
+    setSubmitting(true);
+    const created = await addArtwork({
       title: title.trim(),
       category,
       description:
@@ -86,8 +108,11 @@ export function UnggahKaryaPage() {
       fileSize,
       fileFormat: fileName.split('.').pop()?.toUpperCase() || 'PNG',
     });
+    setSubmitting(false);
 
-    navigate('karya-saya');
+    if (created) {
+      navigate('karya-saya');
+    }
   };
 
   return (
@@ -341,12 +366,13 @@ export function UnggahKaryaPage() {
               </button>
               <motion.button
                 type="submit"
+                disabled={submitting}
                 whileHover={{ y: -2, scale: 1.02 }}
                 whileTap={{ scale: 0.97 }}
-                className="w-full sm:w-auto px-8 py-3 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2"
+                className="w-full sm:w-auto min-h-[44px] px-8 py-3 rounded-lg bg-primary-container hover:bg-primary disabled:opacity-60 text-on-primary text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Pin className="w-4 h-4" />
-                <span>Tempel di Mading</span>
+                <span>{submitting ? 'Mengirim...' : 'Tempel di Mading'}</span>
               </motion.button>
             </div>
           </form>

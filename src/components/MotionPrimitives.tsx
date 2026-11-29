@@ -60,7 +60,12 @@ export function ScrollWordTitle({
     }
 
     const ctx = gsap.context(() => {
-      if (immediate) {
+      const rect = el.getBoundingClientRect();
+      const alreadyInView =
+        immediate ||
+        (typeof window !== 'undefined' && rect.top <= window.innerHeight * 0.96);
+
+      if (alreadyInView) {
         gsap.fromTo(
           wordEls,
           { yPercent: 110, opacity: 0, rotateZ: 1.5 },
@@ -72,7 +77,7 @@ export function ScrollWordTitle({
             delay,
             stagger,
             ease: 'power3.out',
-            clearProps: 'transform',
+            clearProps: 'transform,opacity',
           }
         );
       } else {
@@ -87,10 +92,10 @@ export function ScrollWordTitle({
             delay,
             stagger,
             ease: 'power3.out',
-            clearProps: 'transform',
+            clearProps: 'transform,opacity',
             scrollTrigger: {
               trigger: el,
-              start: 'top 90%',
+              start: 'top 98%',
               once: true,
             },
           }
@@ -98,7 +103,14 @@ export function ScrollWordTitle({
       }
     }, el);
 
-    return () => ctx.revert();
+    const safetyRefresh = window.setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 360);
+
+    return () => {
+      window.clearTimeout(safetyRefresh);
+      ctx.revert();
+    };
   }, [signature, immediate, stagger, delay]);
 
   const Tag = as;
@@ -156,6 +168,10 @@ export function useGsapScrollContainers(
       staggerGroups.forEach((group) => {
         const items = group.querySelectorAll<HTMLElement>('[data-gsap-item]');
         if (!items.length) return;
+        const rect = group.getBoundingClientRect();
+        const inView =
+          typeof window !== 'undefined' && rect.top <= window.innerHeight * 0.98;
+
         gsap.fromTo(
           items,
           { y: 20, opacity: 0 },
@@ -166,11 +182,15 @@ export function useGsapScrollContainers(
             stagger: 0.06,
             ease: 'power2.out',
             clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: group,
-              start: 'top 92%',
-              once: true,
-            },
+            ...(inView
+              ? {}
+              : {
+                  scrollTrigger: {
+                    trigger: group,
+                    start: 'top 98%',
+                    once: true,
+                  },
+                }),
           }
         );
       });
@@ -194,12 +214,16 @@ export function useGsapScrollContainers(
       });
     }, root);
 
-    const refreshTimer = window.setTimeout(() => {
+    const refreshTimer1 = window.setTimeout(() => {
       ScrollTrigger.refresh();
     }, 120);
+    const refreshTimer2 = window.setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 400);
 
     return () => {
-      window.clearTimeout(refreshTimer);
+      window.clearTimeout(refreshTimer1);
+      window.clearTimeout(refreshTimer2);
       ctx.revert();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

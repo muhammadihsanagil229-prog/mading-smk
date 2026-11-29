@@ -7,6 +7,7 @@ import {
   EyeOff,
   Flag,
   Heart,
+  HeartHandshake,
   KeyRound,
   Lock,
   PartyPopper,
@@ -17,11 +18,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import {
-  OSIS_ACCESS_CODE,
-  PEMBINA_ACCESS_CODE,
-  useMading,
-} from '../context/MadingContext';
+import { useMading } from '../context/MadingContext';
 import { ArtworkImage } from './ArtworkImage';
 import { ArtworkStatus } from '../types/mading';
 
@@ -44,6 +41,9 @@ export function GlobalModals() {
   const {
     artworks,
     currentUser,
+    hasPembinaAccess,
+    hasBkAccess,
+    panelStatus,
     selectedArtworkId,
     closeDetailModal,
     toggleLikeArtwork,
@@ -61,6 +61,7 @@ export function GlobalModals() {
     openFriendProfile,
     panelAccessPrompt,
     closePanelAccessModal,
+    claimPanelPassword,
     verifyPanelAccessCode,
     toasts,
   } = useMading();
@@ -69,16 +70,20 @@ export function GlobalModals() {
   const [wishText, setWishText] = useState('');
 
   const [accessInput, setAccessInput] = useState('');
+  const [confirmAccessInput, setConfirmAccessInput] = useState('');
   const [showAccessInput, setShowAccessInput] = useState(false);
   const [accessError, setAccessError] = useState<string | null>(null);
+  const [accessBusy, setAccessBusy] = useState(false);
 
   const selectedArtwork = artworks.find((a) => a.id === selectedArtworkId) || null;
   const deleteTarget = artworks.find((a) => a.id === deleteTargetArtworkId) || null;
 
   useEffect(() => {
     setAccessInput('');
+    setConfirmAccessInput('');
     setAccessError(null);
     setShowAccessInput(false);
+    setAccessBusy(false);
   }, [panelAccessPrompt]);
 
   useEffect(() => {
@@ -101,17 +106,62 @@ export function GlobalModals() {
     closePanelAccessModal,
   ]);
 
-  const handlePanelAccessSubmit = (e: React.FormEvent) => {
+  const targetRole = panelAccessPrompt?.targetRole || 'osis';
+  const isTargetConfigured = panelStatus[targetRole]?.configured;
+
+  const handlePanelAccessSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = verifyPanelAccessCode(accessInput);
+    if (!panelAccessPrompt) return;
+    setAccessError(null);
+
+    if (!isTargetConfigured) {
+      if (accessInput.trim().length < 6) {
+        setAccessError('Kata sandi panel minimal 6 karakter.');
+        return;
+      }
+      if (accessInput !== confirmAccessInput) {
+        setAccessError('Konfirmasi kata sandi tidak sama.');
+        return;
+      }
+      setAccessBusy(true);
+      const res = await claimPanelPassword(
+        panelAccessPrompt.targetRole,
+        accessInput,
+        panelAccessPrompt.targetRoute
+      );
+      setAccessBusy(false);
+      if (!res.ok) {
+        setAccessError(res.error || 'Gagal menetapkan kata sandi awal panel.');
+      }
+      return;
+    }
+
+    if (!accessInput.trim()) {
+      setAccessError('Masukkan kata sandi akses panel.');
+      return;
+    }
+
+    setAccessBusy(true);
+    const res = await verifyPanelAccessCode(
+      accessInput,
+      panelAccessPrompt.targetRole,
+      panelAccessPrompt.targetRoute
+    );
+    setAccessBusy(false);
     if (!res.ok) {
       setAccessError(res.error || 'Kata sandi akses tidak valid.');
     }
   };
 
+  const canOpenSelectedCreatorProfile = Boolean(
+    selectedArtwork &&
+      currentUser &&
+      (selectedArtwork.authorId === currentUser.id || hasPembinaAccess || hasBkAccess)
+  );
+
   return (
     <>
-      {/* 0. PANEL ACCESS PASSWORD MODAL */}
+      {/* 0. PANEL ACCESS PASSWORD MODAL (Tanpa menampilkan kode/hint) */}
       {panelAccessPrompt && (
         <div
           aria-modal="true"
@@ -120,26 +170,34 @@ export function GlobalModals() {
           onClick={closePanelAccessModal}
         >
           <div
-            className="w-full max-w-[440px] bg-surface-container-lowest rounded-[24px] p-6 sm:p-7 shadow-2xl flex flex-col gap-4 border border-surface-container"
+            className="w-full max-w-[440px] bg-surface-container-lowest rounded-[24px] p-5 sm:p-7 shadow-2xl flex flex-col gap-4 border border-surface-container"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div
                   className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                    panelAccessPrompt.targetRole === 'pembina'
+                    targetRole === 'bk'
+                      ? 'bg-emerald-50 text-leaf-green'
+                      : targetRole === 'pembina'
                       ? 'bg-tertiary-fixed text-on-tertiary-fixed'
                       : 'bg-primary-fixed text-on-primary-fixed'
                   }`}
                 >
-                  <Lock className="w-5 h-5" />
+                  {targetRole === 'bk' ? (
+                    <HeartHandshake className="w-5 h-5" />
+                  ) : (
+                    <Lock className="w-5 h-5" />
+                  )}
                 </div>
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-primary-container">
-                    Akses Terproteksi
+                    {isTargetConfigured ? 'Autentikasi Panel Pengelola' : 'Aktivasi Awal Kata Sandi Panel'}
                   </span>
-                  <h3 className="font-display text-xl font-bold text-on-surface leading-tight">
-                    {panelAccessPrompt.targetRole === 'pembina'
+                  <h3 className="font-display text-lg sm:text-xl font-bold text-on-surface leading-tight">
+                    {targetRole === 'bk'
+                      ? 'Masuk Dashboard Guru BK'
+                      : targetRole === 'pembina'
                       ? 'Masuk Panel Pembina / Guru'
                       : 'Masuk Panel Moderasi OSIS'}
                   </h3>
@@ -149,17 +207,25 @@ export function GlobalModals() {
                 type="button"
                 aria-label="Tutup modal akses"
                 onClick={closePanelAccessModal}
-                className="p-1.5 rounded-full hover:bg-surface-container text-secondary hover:text-on-surface"
+                className="min-w-[36px] min-h-[36px] rounded-full hover:bg-surface-container text-secondary hover:text-on-surface flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <p className="text-xs sm:text-sm text-secondary leading-relaxed">
-              {panelAccessPrompt.targetRole === 'pembina'
-                ? 'Panel Guru Pembina memiliki otoritas menyetujui unggahan karya awal, mengesahkan keputusan kurasi & tanggapan OSIS, serta membaca seluruh keluh kesah siswa.'
-                : 'Panel OSIS digunakan untuk menerima & menanggapi keluh kesah siswa serta mengkurasi karya yang telah disetujui Guru Pembina.'}
+              {targetRole === 'bk'
+                ? 'Dashboard Guru BK melindungi data konseling dan keluh kesah sensitif siswa secara terisolasi. Masukkan kata sandi Guru BK untuk membuka.'
+                : targetRole === 'pembina'
+                ? 'Panel Guru Pembina memiliki otoritas menyetujui unggahan karya, mengesahkan kurasi OSIS, dan membaca keluh kesah umum siswa.'
+                : 'Panel OSIS digunakan oleh pengurus resmi untuk mengkurasi karya siswa serta menyiapkan tanggapan keluh kesah umum.'}
             </p>
+
+            {!isTargetConfigured && (
+              <div className="p-3 rounded-xl bg-amber-50 text-amber-900 text-xs leading-relaxed">
+                Kata sandi panel ini belum dikonfigurasi. Tetapkan kata sandi baru minimal 6 karakter yang hanya diketahui oleh petugas resmi.
+              </div>
+            )}
 
             <form onSubmit={handlePanelAccessSubmit} className="flex flex-col gap-3">
               <div>
@@ -167,8 +233,12 @@ export function GlobalModals() {
                   htmlFor="panel-access-code"
                   className="text-xs font-bold text-on-surface block mb-1.5"
                 >
-                  Kata Sandi Akses{' '}
-                  {panelAccessPrompt.targetRole === 'pembina' ? 'Pembina / Guru' : 'Pengurus OSIS'}
+                  {isTargetConfigured ? 'Kata Sandi Akses' : 'Tetapkan Kata Sandi Baru'}{' '}
+                  {targetRole === 'bk'
+                    ? 'Guru BK'
+                    : targetRole === 'pembina'
+                    ? 'Pembina / Guru'
+                    : 'Pengurus OSIS'}
                 </label>
                 <div className="relative">
                   <KeyRound className="w-4 h-4 text-secondary absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -176,77 +246,74 @@ export function GlobalModals() {
                     id="panel-access-code"
                     type={showAccessInput ? 'text' : 'password'}
                     autoFocus
+                    required
                     value={accessInput}
                     onChange={(e) => {
                       setAccessInput(e.target.value);
                       if (accessError) setAccessError(null);
                     }}
-                    placeholder={
-                      panelAccessPrompt.targetRole === 'pembina'
-                        ? 'Masukkan kata sandi akses Pembina...'
-                        : 'Masukkan kata sandi akses OSIS...'
-                    }
+                    placeholder="Masukkan kata sandi..."
                     className="w-full h-11 pl-10 pr-11 rounded-xl bg-surface-container-low focus:bg-surface-container-lowest text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container"
                   />
                   <button
                     type="button"
                     onClick={() => setShowAccessInput((v) => !v)}
                     aria-label="Lihat atau sembunyikan kata sandi"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary hover:text-on-surface p-1"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary hover:text-on-surface p-1 cursor-pointer"
                   >
-                    {showAccessInput ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
+                    {showAccessInput ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
-                {accessError && (
-                  <p className="text-xs font-bold text-error mt-1.5 flex items-center gap-1">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                    <span>{accessError}</span>
-                  </p>
-                )}
               </div>
 
-              <div className="p-3 rounded-xl bg-surface-container-low text-[11px] text-secondary flex items-center justify-between gap-2">
-                <span>
-                  Kode Demo:{' '}
-                  <code className="font-mono font-bold text-on-surface bg-surface-container-lowest px-1.5 py-0.5 rounded">
-                    {panelAccessPrompt.targetRole === 'pembina'
-                      ? PEMBINA_ACCESS_CODE
-                      : OSIS_ACCESS_CODE}
-                  </code>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAccessInput(
-                      panelAccessPrompt.targetRole === 'pembina'
-                        ? PEMBINA_ACCESS_CODE
-                        : OSIS_ACCESS_CODE
-                    );
-                    setAccessError(null);
-                  }}
-                  className="text-primary font-bold hover:underline shrink-0"
-                >
-                  Isi Kode Demo
-                </button>
-              </div>
+              {!isTargetConfigured && (
+                <div>
+                  <label
+                    htmlFor="panel-access-confirm"
+                    className="text-xs font-bold text-on-surface block mb-1.5"
+                  >
+                    Konfirmasi Kata Sandi Panel
+                  </label>
+                  <input
+                    id="panel-access-confirm"
+                    type={showAccessInput ? 'text' : 'password'}
+                    required
+                    value={confirmAccessInput}
+                    onChange={(e) => {
+                      setConfirmAccessInput(e.target.value);
+                      if (accessError) setAccessError(null);
+                    }}
+                    placeholder="Ulangi kata sandi baru..."
+                    className="w-full h-11 px-3.5 rounded-xl bg-surface-container-low focus:bg-surface-container-lowest text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container"
+                  />
+                </div>
+              )}
+
+              {accessError && (
+                <p className="text-xs font-bold text-error flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{accessError}</span>
+                </p>
+              )}
 
               <div className="flex items-center justify-end gap-2 pt-1">
                 <button
                   type="button"
                   onClick={closePanelAccessModal}
-                  className="px-4 py-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-sm font-bold text-secondary"
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container text-sm font-bold text-secondary cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-primary-container hover:bg-primary text-white text-sm font-bold shadow-xs"
+                  disabled={accessBusy}
+                  className="min-h-[44px] px-5 py-2 rounded-xl bg-primary-container hover:bg-primary disabled:opacity-60 text-white text-sm font-bold shadow-xs cursor-pointer"
                 >
-                  Buka Akses Panel
+                  {accessBusy
+                    ? 'Memverifikasi...'
+                    : isTargetConfigured
+                    ? 'Buka Akses Panel'
+                    : 'Simpan & Buka Panel'}
                 </button>
               </div>
             </form>
@@ -259,28 +326,28 @@ export function GlobalModals() {
         <div
           aria-modal="true"
           role="dialog"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-on-surface/45 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-on-surface/45 backdrop-blur-sm"
           onClick={closeDetailModal}
         >
           <div
-            className="relative w-full max-w-[880px] bg-surface-container-lowest rounded-[28px] shadow-2xl overflow-hidden flex flex-col md:flex-row max-h-[92vh]"
+            className="relative w-full max-w-[880px] bg-surface-container-lowest rounded-[24px] sm:rounded-[28px] shadow-2xl overflow-hidden flex flex-col md:flex-row max-h-[92vh]"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               aria-label="Tutup Modal"
               onClick={closeDetailModal}
-              className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-surface-container-lowest/90 hover:bg-surface-container text-on-surface flex items-center justify-center transition-colors shadow-sm"
+              className="absolute top-3 right-3 sm:top-4 sm:right-4 z-20 w-10 h-10 rounded-full bg-surface-container-lowest/90 hover:bg-surface-container text-on-surface flex items-center justify-center transition-colors shadow-sm cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
             {/* Left Column: Image or Poem Showcase */}
-            <div className="md:w-1/2 bg-surface-container-low p-6 flex flex-col justify-between items-center">
-              <div className="w-full flex items-center justify-between mb-3 text-secondary text-xs font-bold">
+            <div className="md:w-1/2 bg-surface-container-low p-4 sm:p-6 flex flex-col justify-between items-center">
+              <div className="w-full flex items-center justify-between mb-3 text-secondary text-xs font-bold pr-10 md:pr-0">
                 <span className="flex items-center gap-1.5">
                   <Pin className="w-4 h-4 text-tertiary" />
-                  Mading Edisi November
+                  Mading SMK BM AL IKHLAS
                 </span>
                 <span className="text-secondary">
                   {artworkStatusText(selectedArtwork.status)}
@@ -289,7 +356,7 @@ export function GlobalModals() {
 
               <div className="relative w-full aspect-[4/3] md:h-[360px] bg-surface-container-lowest rounded-2xl p-2.5 shadow-md flex items-center justify-center overflow-hidden">
                 {selectedArtwork.category === 'Puisi' && !selectedArtwork.imageUrl ? (
-                  <div className="w-full h-full rounded-xl bg-surface-container-low p-6 flex flex-col justify-center overflow-y-auto">
+                  <div className="w-full h-full rounded-xl bg-surface-container-low p-5 flex flex-col justify-center overflow-y-auto">
                     <p className="text-xs font-bold uppercase tracking-wider text-secondary mb-3">
                       Naskah Puisi Siswa
                     </p>
@@ -307,7 +374,7 @@ export function GlobalModals() {
                 )}
               </div>
 
-              <div className="w-full mt-4 bg-surface-container px-3.5 py-2.5 rounded-xl flex items-center justify-between text-secondary text-xs">
+              <div className="w-full mt-3 sm:mt-4 bg-surface-container px-3.5 py-2.5 rounded-xl flex items-center justify-between text-secondary text-xs">
                 <span>
                   {selectedArtwork.resolution || '2400 x 1800 px'} ·{' '}
                   {selectedArtwork.fileSize || '2.4 MB'}
@@ -320,50 +387,77 @@ export function GlobalModals() {
             </div>
 
             {/* Right Column: Info & Actions */}
-            <div className="md:w-1/2 p-6 sm:p-8 flex flex-col justify-between overflow-y-auto">
+            <div className="md:w-1/2 p-5 sm:p-8 flex flex-col justify-between overflow-y-auto">
               <div className="flex flex-col">
                 <span className="text-xs font-bold uppercase tracking-wider text-tertiary mb-2">
                   {selectedArtwork.category} · {selectedArtwork.dateLabel}
                 </span>
 
-                <h2 className="text-2xl font-bold text-on-surface mb-4 leading-snug">
+                <h2 className="text-xl sm:text-2xl font-bold text-on-surface mb-4 leading-snug">
                   {selectedArtwork.title}
                 </h2>
 
-                {/* Creator Profile Link */}
-                <button
-                  type="button"
-                  onClick={() => openFriendProfile(selectedArtwork.authorId)}
-                  className="flex items-center justify-between bg-surface-container-low hover:bg-surface-container p-3 rounded-2xl mb-4 transition-colors text-left"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-sm shrink-0">
-                      {selectedArtwork.authorName
-                        .split(' ')
-                        .map((n) => n[0])
-                        .slice(0, 2)
-                        .join('')}
+                {/* Creator Info Box (isolated: only owner or Pembina/BK can open profile) */}
+                {canOpenSelectedCreatorProfile ? (
+                  <button
+                    type="button"
+                    onClick={() => openFriendProfile(selectedArtwork.authorId)}
+                    className="flex items-center justify-between bg-surface-container-low hover:bg-surface-container p-3 rounded-2xl mb-4 transition-colors text-left cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-sm shrink-0">
+                        {selectedArtwork.authorName
+                          .split(' ')
+                          .map((n) => n[0])
+                          .slice(0, 2)
+                          .join('')}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-sm font-bold text-on-surface truncate">
+                            {selectedArtwork.authorName}
+                          </span>
+                          {selectedArtwork.authorId === currentUser?.id && (
+                            <Sparkles className="w-4 h-4 text-primary shrink-0" />
+                          )}
+                        </div>
+                        <span className="text-xs text-secondary block">
+                          Kelas {selectedArtwork.authorClass} · Lihat Profil
+                        </span>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-sm font-bold text-on-surface truncate">
+                    <span className="text-xs font-bold text-leaf-green shrink-0">
+                      {selectedArtwork.status === 'tayang'
+                        ? 'Disahkan Guru & OSIS'
+                        : artworkStatusText(selectedArtwork.status)}
+                    </span>
+                  </button>
+                ) : (
+                  <div className="flex items-center justify-between bg-surface-container-low p-3 rounded-2xl mb-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-sm shrink-0">
+                        {selectedArtwork.authorName
+                          .split(' ')
+                          .map((n) => n[0])
+                          .slice(0, 2)
+                          .join('')}
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-sm font-bold text-on-surface truncate block">
                           {selectedArtwork.authorName}
                         </span>
-                        {selectedArtwork.authorId === currentUser.id && (
-                          <Sparkles className="w-4 h-4 text-primary shrink-0" />
-                        )}
+                        <span className="text-xs text-secondary block">
+                          Kelas {selectedArtwork.authorClass}
+                        </span>
                       </div>
-                      <span className="text-xs text-secondary block">
-                        Kelas {selectedArtwork.authorClass} · Lihat Profil
-                      </span>
                     </div>
+                    <span className="text-xs font-bold text-leaf-green shrink-0">
+                      {selectedArtwork.status === 'tayang'
+                        ? 'Disahkan Guru & OSIS'
+                        : artworkStatusText(selectedArtwork.status)}
+                    </span>
                   </div>
-                  <span className="text-xs font-bold text-leaf-green shrink-0">
-                    {selectedArtwork.status === 'tayang'
-                      ? 'Disahkan Guru & OSIS'
-                      : artworkStatusText(selectedArtwork.status)}
-                  </span>
-                </button>
+                )}
 
                 <div className="mb-6">
                   <h4 className="text-xs font-bold text-secondary uppercase tracking-wider mb-1.5">
@@ -378,8 +472,10 @@ export function GlobalModals() {
               <div className="flex flex-col gap-3 pt-4 border-t border-surface-container">
                 <button
                   type="button"
-                  onClick={() => toggleLikeArtwork(selectedArtwork.id)}
-                  className={`w-full py-3 px-4 rounded-xl flex items-center justify-center gap-2 font-bold text-sm transition-all shadow-sm ${
+                  onClick={() => {
+                    void toggleLikeArtwork(selectedArtwork.id);
+                  }}
+                  className={`w-full min-h-[44px] py-3 px-4 rounded-xl flex items-center justify-center gap-2 font-bold text-sm transition-all shadow-sm cursor-pointer ${
                     selectedArtwork.likedByMe
                       ? 'bg-primary-container text-on-primary'
                       : 'bg-primary-fixed text-primary-container hover:bg-primary-fixed-dim/50'
@@ -395,17 +491,17 @@ export function GlobalModals() {
                   </span>
                 </button>
 
-                {(selectedArtwork.authorId === currentUser.id ||
-                  currentUser.role === 'pembina') && (
-                  <button
-                    type="button"
-                    onClick={() => requestDeleteArtwork(selectedArtwork.id)}
-                    className="w-full bg-error-container/40 hover:bg-error-container text-error font-bold text-sm py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    <span>Hapus Karya Ini (Pemilik)</span>
-                  </button>
-                )}
+                {currentUser &&
+                  (selectedArtwork.authorId === currentUser.id || hasPembinaAccess) && (
+                    <button
+                      type="button"
+                      onClick={() => requestDeleteArtwork(selectedArtwork.id)}
+                      className="w-full min-h-[44px] bg-error-container/40 hover:bg-error-container text-error font-bold text-sm py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>Hapus Karya Ini (Pemilik)</span>
+                    </button>
+                  )}
 
                 <button
                   type="button"
@@ -417,7 +513,7 @@ export function GlobalModals() {
                       selectedArtwork.title
                     );
                   }}
-                  className="flex items-center justify-center gap-1.5 text-secondary hover:text-on-surface text-xs font-medium py-1.5"
+                  className="min-h-[40px] flex items-center justify-center gap-1.5 text-secondary hover:text-on-surface text-xs font-medium py-1.5 cursor-pointer"
                 >
                   <Flag className="w-3.5 h-3.5" />
                   <span>Laporkan Konten / Pelanggaran Tata Tertib</span>
@@ -443,7 +539,7 @@ export function GlobalModals() {
             <button
               type="button"
               onClick={cancelDeleteArtwork}
-              className="absolute top-4 right-4 text-secondary hover:text-on-surface p-1 rounded-lg"
+              className="absolute top-4 right-4 text-secondary hover:text-on-surface p-1 rounded-lg cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -482,14 +578,16 @@ export function GlobalModals() {
               <button
                 type="button"
                 onClick={cancelDeleteArtwork}
-                className="h-11 px-4 rounded-[10px] bg-surface-container-low hover:bg-surface-container text-on-surface text-sm font-bold transition-colors"
+                className="h-11 px-4 rounded-[10px] bg-surface-container-low hover:bg-surface-container text-on-surface text-sm font-bold transition-colors cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="button"
-                onClick={confirmDeleteArtwork}
-                className="h-11 px-5 rounded-[10px] bg-error hover:bg-on-error-container text-white text-sm font-bold transition-colors flex items-center gap-1.5"
+                onClick={() => {
+                  void confirmDeleteArtwork();
+                }}
+                className="h-11 px-5 rounded-[10px] bg-error hover:bg-on-error-container text-white text-sm font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
                 <span>Ya, hapus</span>
@@ -518,7 +616,7 @@ export function GlobalModals() {
                   <h3 className="text-lg font-bold text-on-surface">
                     Laporkan Konten
                   </h3>
-                  <p className="text-xs text-secondary truncate max-w-[260px]">
+                  <p className="text-xs text-secondary truncate max-w-[240px]">
                     {reportTarget.title}
                   </p>
                 </div>
@@ -526,7 +624,7 @@ export function GlobalModals() {
               <button
                 type="button"
                 onClick={closeReportModal}
-                className="p-1 text-secondary hover:text-on-surface"
+                className="p-1 text-secondary hover:text-on-surface cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -536,7 +634,7 @@ export function GlobalModals() {
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!reportReason.trim()) return;
-                submitReport(reportReason);
+                void submitReport(reportReason);
                 setReportReason('');
               }}
               className="space-y-4"
@@ -558,15 +656,15 @@ export function GlobalModals() {
                 <button
                   type="button"
                   onClick={closeReportModal}
-                  className="px-4 py-2.5 rounded-xl bg-surface-container-low text-sm font-bold text-on-surface hover:bg-surface-container"
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-surface-container-low text-sm font-bold text-on-surface hover:bg-surface-container cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2.5 rounded-xl bg-error text-white text-sm font-bold hover:opacity-95"
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-error text-white text-sm font-bold hover:opacity-95 cursor-pointer"
                 >
-                  Kirim ke Tim OSIS
+                  Kirim ke Tim Pengawas
                 </button>
               </div>
             </form>
@@ -587,7 +685,7 @@ export function GlobalModals() {
             <button
               type="button"
               onClick={closeWishModal}
-              className="absolute top-4 right-4 text-secondary hover:text-on-surface p-1 rounded-full"
+              className="absolute top-4 right-4 text-secondary hover:text-on-surface p-1 rounded-full cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -608,7 +706,7 @@ export function GlobalModals() {
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!wishText.trim()) return;
-                addBirthdayWish(wishModalTarget.momentId, wishText);
+                void addBirthdayWish(wishModalTarget.momentId, wishText);
                 setWishText('');
                 closeWishModal();
               }}
@@ -636,13 +734,13 @@ export function GlobalModals() {
                 <button
                   type="button"
                   onClick={closeWishModal}
-                  className="flex-1 h-11 rounded-[10px] bg-surface-container-low hover:bg-surface-container text-on-surface text-sm font-bold"
+                  className="flex-1 h-11 rounded-[10px] bg-surface-container-low hover:bg-surface-container text-on-surface text-sm font-bold cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 h-11 rounded-[10px] bg-primary-container hover:bg-primary text-on-primary text-sm font-bold flex items-center justify-center gap-1.5"
+                  className="flex-1 h-11 rounded-[10px] bg-primary-container hover:bg-primary text-on-primary text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
                   <span>Kirim Sekarang</span>
@@ -654,7 +752,7 @@ export function GlobalModals() {
       )}
 
       {/* 5. TOAST NOTIFICATIONS */}
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none">
+      <div className="fixed bottom-20 md:bottom-5 left-3 right-3 sm:left-auto sm:right-5 z-50 flex flex-col items-end gap-2 pointer-events-none">
         <AnimatePresence>
           {toasts.map((t) => (
             <motion.div
@@ -663,7 +761,7 @@ export function GlobalModals() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.95 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className={`pointer-events-auto px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-sm font-medium max-w-sm ${
+              className={`pointer-events-auto w-full sm:w-auto px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-sm font-medium sm:max-w-sm ${
                 t.tone === 'error'
                   ? 'bg-error text-white'
                   : 'bg-inverse-surface text-inverse-on-surface'

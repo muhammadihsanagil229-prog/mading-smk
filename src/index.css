@@ -73,7 +73,12 @@
     background-color: var(--color-surface);
     color: var(--color-on-surface);
     font-family: var(--font-body);
-    overscroll-behavior: none;
+    height: auto;
+  }
+
+  #root {
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   html.lenis,

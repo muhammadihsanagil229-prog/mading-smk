@@ -1,4 +1,6 @@
-export type UserRole = 'siswa' | 'osis' | 'pembina';
+export type UserRole = 'siswa' | 'osis' | 'pembina' | 'bk';
+
+export type PanelRole = 'osis' | 'pembina' | 'bk';
 
 export type AppRoute =
   | 'beranda'
@@ -11,6 +13,7 @@ export type AppRoute =
   | 'profil-teman'
   | 'moderasi-osis'
   | 'pembina'
+  | 'bk'
   | 'masuk'
   | 'daftar';
 
@@ -28,6 +31,16 @@ export type ArtworkStatus =
   | 'menunggu_osis'
   | 'menunggu_pengesahan_guru'
   | 'ditolak';
+
+export interface NotificationSettings {
+  pushEnabled: boolean;
+  emailAlertEnabled: boolean;
+  webhookEnabled: boolean;
+  externalWebhookUrl?: string;
+  alertOnArtwork: boolean;
+  alertOnAspiration: boolean;
+  alertOnBk: boolean;
+}
 
 export interface IdentityRegistrationRecord {
   fullName: string;
@@ -54,9 +67,11 @@ export interface StudentUser {
   id: string;
   name: string;
   nickname: string;
+  username?: string;
   nis: string;
   email: string;
   googleEmail?: string;
+  authProvider?: 'local' | 'google';
   ipAddress?: string;
   platformMode?: 'Web' | 'APK';
   deviceLabel?: string;
@@ -74,6 +89,7 @@ export interface StudentUser {
   avatarInitials: string;
   avatarColor?: string;
   avatarUrl?: string;
+  notificationSettings?: NotificationSettings;
 }
 
 export interface Artwork {
@@ -95,7 +111,7 @@ export interface Artwork {
   commentsCount: number;
   status: ArtworkStatus;
   rejectionReason?: string;
-  rejectedBy?: 'guru' | 'osis';
+  rejectedBy?: 'guru' | 'osis' | 'bk';
   guruInitialApprovedAt?: string;
   osisApprovedAt?: string;
   guruFinalApprovedAt?: string;
@@ -106,14 +122,17 @@ export interface Artwork {
   isFeatured?: boolean;
 }
 
-export type AspirationCategory = 'pembelajaran' | 'osis';
+export type AspirationCategory = 'pembelajaran' | 'osis' | 'bk';
 export type AspirationStatus =
   | 'menunggu'
   | 'menunggu_pengesahan_guru'
   | 'diproses'
   | 'diterima'
   | 'selesai'
-  | 'ditolak';
+  | 'ditolak'
+  | 'privat_bk';
+
+export type BkHandlingStatus = 'baru' | 'dijadwalkan' | 'konseling' | 'selesai';
 
 export interface Aspiration {
   id: string;
@@ -123,11 +142,20 @@ export interface Aspiration {
   authorId: string;
   authorLabel: string;
   isAnonymous: boolean;
+  isSensitive?: boolean;
+  sensitivityReason?: string;
   timestampLabel: string;
   createdAt: string;
   status: AspirationStatus;
   supportsCount: number;
   supportedByMe: boolean;
+  bkStatus?: BkHandlingStatus;
+  bkResponse?: {
+    counselorName: string;
+    message: string;
+    respondedAt: string;
+  };
+  bkInternalNote?: string;
   officialResponse?: {
     responderName: string;
     responderRole: string;
@@ -194,7 +222,7 @@ export interface AuditLogEntry {
   sessionLabel: string;
   moderatorName: string;
   moderatorInitials: string;
-  actionType: 'setujui' | 'revisi' | 'tanggapi' | 'tegur' | 'impor';
+  actionType: 'setujui' | 'revisi' | 'tanggapi' | 'tegur' | 'impor' | 'bk';
   actionLabel: string;
   objectTitle: string;
   details: string;
@@ -208,6 +236,26 @@ export interface Announcement {
   dateBadge: string;
   accent: 'green' | 'blue';
 }
+
+export interface AppNotification {
+  id: string;
+  userId: string;
+  title: string;
+  body: string;
+  category: 'karya' | 'keluh-kesan' | 'bk' | 'sistem';
+  targetRoute?: AppRoute;
+  isRead: boolean;
+  createdAt: string;
+  deliveredPush?: boolean;
+  deliveredExternal?: boolean;
+}
+
+export interface PanelStatusInfo {
+  configured: boolean;
+  unlocked: boolean;
+}
+
+export type PanelStatusMap = Record<PanelRole, PanelStatusInfo>;
 
 export interface ToastMessage {
   id: string;

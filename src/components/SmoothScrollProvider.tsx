@@ -39,6 +39,7 @@ export function SmoothScrollProvider({
       duration: 1.1,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
+      allowNestedScroll: true,
       touchMultiplier: 1.5,
     });
 
@@ -66,17 +67,19 @@ export function SmoothScrollProvider({
     };
   }, []);
 
-  // Reset scroll position and re-measure GSAP ScrollTrigger whenever route changes
+  // Reset scroll position and re-measure Lenis + GSAP ScrollTrigger whenever route changes
   useEffect(() => {
     if (lenisRef.current) {
+      lenisRef.current.resize();
       lenisRef.current.scrollTo(0, { immediate: true });
     } else {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
     const timer = window.setTimeout(() => {
+      lenisRef.current?.resize();
       ScrollTrigger.refresh();
-    }, 220);
+    }, 260);
 
     return () => window.clearTimeout(timer);
   }, [routeKey]);
@@ -108,6 +111,7 @@ export function SmoothScrollProvider({
   }, []);
 
   const refreshScroll = useCallback(() => {
+    lenisRef.current?.resize();
     ScrollTrigger.refresh();
   }, []);
 

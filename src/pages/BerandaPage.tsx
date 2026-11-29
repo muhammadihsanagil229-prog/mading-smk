@@ -32,6 +32,7 @@ export function BerandaPage() {
     currentUser,
     hasOsisAccess,
     hasPembinaAccess,
+    hasBkAccess,
     artworks,
     aspirations,
     moments,
@@ -57,11 +58,14 @@ export function BerandaPage() {
       ? publishedArtworks.slice(0, 4)
       : publishedArtworks.filter((a) => a.category === homeCategory).slice(0, 4);
 
-  const approvedResponses = aspirations.filter(
+  const generalAspirations = aspirations.filter(
+    (a) => !a.isSensitive && a.category !== 'bk'
+  );
+  const approvedResponses = generalAspirations.filter(
     (a) => a.officialResponse?.approvedByGuru === true
   );
   const recentAspirations = canViewRawComplaints
-    ? aspirations.slice(0, 3)
+    ? generalAspirations.slice(0, 3)
     : approvedResponses.slice(0, 3);
   const upcomingBirthdays = moments
     .filter((m) => m.type === 'ulang-tahun' && m.monthIndex === 10)
@@ -80,7 +84,7 @@ export function BerandaPage() {
         <section className="flex flex-col items-start gap-3 py-4">
           <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
             <span>Beranda</span>
-            {currentUser.ipAddress && (
+            {currentUser?.ipAddress && (
               <>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono text-primary">
@@ -94,33 +98,42 @@ export function BerandaPage() {
             immediate
             stagger={0.06}
             className="text-4xl sm:text-[52px] sm:leading-[58px] font-extrabold tracking-tight text-on-surface max-w-2xl"
-            segments={[
-              { text: 'Halo,' },
-              { text: `${currentUser.nickname}!`, className: 'text-primary' },
-            ]}
+            segments={
+              currentUser
+                ? [
+                    { text: 'Halo,' },
+                    { text: `${currentUser.nickname}!`, className: 'text-primary' },
+                  ]
+                : [
+                    { text: 'Mading' },
+                    { text: 'SMK BM AL IKHLAS', className: 'text-primary' },
+                  ]
+            }
           />
           <p className="text-lg text-on-surface-variant max-w-2xl leading-relaxed">
-            Tempel karyamu dan suarakan pendapatmu di mading kelas {currentUser.classGrade}.
+            {currentUser
+              ? `Tempel karyamu dan suarakan pendapatmu di mading kelas ${currentUser.classGrade}.`
+              : 'Etalase karya kreatif, ruang keluh kesah terproteksi, dan kalender momen SMK BM AL IKHLAS.'}
           </p>
           <div className="pt-2 flex flex-wrap items-center gap-3">
             <motion.button
               type="button"
               whileHover={{ y: -2, scale: 1.02 }}
               whileTap={{ scale: 0.97 }}
-              onClick={() => navigate('unggah-karya')}
-              className="inline-flex items-center gap-2 bg-primary hover:bg-primary-container text-on-primary text-sm font-bold px-6 py-3 rounded-lg shadow-sm transition-all duration-200 hover:shadow-md"
+              onClick={() => navigate(currentUser ? 'unggah-karya' : 'masuk')}
+              className="min-h-[44px] inline-flex items-center gap-2 bg-primary hover:bg-primary-container text-on-primary text-sm font-bold px-6 py-3 rounded-lg shadow-sm transition-all duration-200 hover:shadow-md cursor-pointer"
             >
               <ImagePlus className="w-5 h-5" />
-              <span>Unggah Karya</span>
+              <span>{currentUser ? 'Unggah Karya' : 'Masuk Akun'}</span>
             </motion.button>
             <motion.button
               type="button"
               whileHover={{ y: -2, scale: 1.02 }}
               whileTap={{ scale: 0.97 }}
-              onClick={() => navigate('karya-saya')}
-              className="inline-flex items-center gap-2 bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-sm font-bold px-5 py-3 rounded-lg transition-colors"
+              onClick={() => navigate(currentUser ? 'karya-saya' : 'daftar')}
+              className="min-h-[44px] inline-flex items-center gap-2 bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-sm font-bold px-5 py-3 rounded-lg transition-colors cursor-pointer"
             >
-              <span>Kelola Karya Saya</span>
+              <span>{currentUser ? 'Kelola Karya Saya' : 'Daftar Akun Siswa'}</span>
             </motion.button>
           </div>
         </section>
@@ -222,13 +235,13 @@ export function BerandaPage() {
             </div>
             <div className="text-xl sm:text-3xl font-extrabold mt-0.5 sm:mt-1 tabular-nums leading-tight">
               {canViewRawComplaints
-                ? `${aspirations.length} Suara Masuk`
+                ? `${generalAspirations.length} Suara Masuk`
                 : `${approvedResponses.length} Tanggapan Resmi`}
             </div>
             <p className="text-xs sm:text-sm opacity-85 line-clamp-3">
               {canViewRawComplaints
-                ? 'Keluh kesah siswa terbuka untuk Guru & OSIS'
-                : 'Isi keluh kesah siswa dirahasiakan · Tanggapan tampil resmi'}
+                ? 'Keluhan umum terbuka untuk Guru & OSIS'
+                : 'Keluhan umum dimoderasi · Sensitif ke Guru BK'}
             </p>
           </div>
           <div className="pt-1 sm:pt-2">
@@ -297,30 +310,41 @@ export function BerandaPage() {
               <Cake className="w-5 h-5 text-primary" />
             </div>
             <ul className="flex flex-col gap-2 sm:gap-2.5">
-              {upcomingBirthdays.map((b, idx) => (
-                <li key={b.id} className="flex items-center gap-2.5">
-                  <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                      idx === 0
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-on-primary-fixed/15 text-on-primary-fixed'
-                    }`}
-                  >
-                    {b.title.replace('Ultah ', '')[0]}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      b.studentId
-                        ? openFriendProfile(b.studentId)
-                        : navigate('kalender', { momentId: b.id })
-                    }
-                    className="text-sm truncate hover:underline text-left"
-                  >
-                    {b.title.replace('Ultah ', '')} · {b.day} Nov
-                  </button>
+              {upcomingBirthdays.length === 0 ? (
+                <li className="text-xs opacity-80 leading-relaxed">
+                  Belum ada jadwal ulang tahun siswa yang ditampilkan minggu ini.
                 </li>
-              ))}
+              ) : (
+                upcomingBirthdays.map((b, idx) => (
+                  <li key={b.id} className="flex items-center gap-2.5">
+                    <div
+                      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                        idx === 0
+                          ? 'bg-primary text-on-primary'
+                          : 'bg-on-primary-fixed/15 text-on-primary-fixed'
+                      }`}
+                    >
+                      {b.title.replace('Ultah ', '')[0] || 'U'}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          b.studentId &&
+                          (b.studentId === currentUser?.id || hasPembinaAccess || hasBkAccess)
+                        ) {
+                          openFriendProfile(b.studentId);
+                        } else {
+                          navigate('kalender', { momentId: b.id });
+                        }
+                      }}
+                      className="text-sm truncate hover:underline text-left cursor-pointer"
+                    >
+                      {b.title.replace('Ultah ', '')} · {b.day} {b.monthName.slice(0, 3)}
+                    </button>
+                  </li>
+                ))
+              )}
             </ul>
           </div>
           <div className="pt-1 sm:pt-2">
@@ -328,13 +352,22 @@ export function BerandaPage() {
               type="button"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.96 }}
-              onClick={() =>
-                openWishModal('mom-nov-27', 'Dimas Pratama', 'Siswa XI IPA 2')
-              }
-              className="inline-flex items-center gap-2 bg-primary hover:bg-primary-container text-on-primary text-xs sm:text-sm font-bold px-4 py-2 rounded-lg transition-colors"
+              onClick={() => {
+                const firstBday = upcomingBirthdays[0];
+                if (firstBday) {
+                  openWishModal(
+                    firstBday.id,
+                    firstBday.title.replace('Ultah ', ''),
+                    firstBday.subtitle
+                  );
+                } else {
+                  navigate('kalender');
+                }
+              }}
+              className="inline-flex items-center gap-2 bg-primary hover:bg-primary-container text-on-primary text-xs sm:text-sm font-bold px-4 py-2 rounded-lg transition-colors cursor-pointer"
             >
               <PartyPopper className="w-4 h-4" />
-              <span>Kirim Ucapan</span>
+              <span>{upcomingBirthdays.length ? 'Kirim Ucapan' : 'Lihat Kalender'}</span>
             </motion.button>
           </div>
         </motion.div>
@@ -385,7 +418,8 @@ export function BerandaPage() {
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
           {filteredArtworks.map((art) => {
-            const isMine = art.authorId === currentUser.id;
+            const isMine = Boolean(currentUser && art.authorId === currentUser.id);
+            const canOpenProfile = isMine || hasPembinaAccess || hasBkAccess;
             return (
               <motion.article
                 key={art.id}
@@ -438,17 +472,23 @@ export function BerandaPage() {
                     <h3 className="text-sm sm:text-lg font-bold line-clamp-2 mt-0.5 sm:mt-1 leading-snug">
                       {art.title}
                     </h3>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openFriendProfile(art.authorId);
-                      }}
-                      className="text-xs sm:text-sm opacity-85 hover:underline text-left mt-0.5 truncate w-full"
-                    >
-                      {isMine ? currentUser.nickname : art.authorName.split(' ')[0]} ·{' '}
-                      {art.authorClass}
-                    </button>
+                    {canOpenProfile ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openFriendProfile(art.authorId);
+                        }}
+                        className="text-xs sm:text-sm opacity-85 hover:underline text-left mt-0.5 truncate w-full cursor-pointer"
+                      >
+                        {isMine ? currentUser?.nickname : art.authorName.split(' ')[0]} ·{' '}
+                        {art.authorClass}
+                      </button>
+                    ) : (
+                      <span className="block text-xs sm:text-sm opacity-85 text-left mt-0.5 truncate w-full">
+                        {art.authorName.split(' ')[0]} · {art.authorClass}
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex items-center justify-between pt-1.5 sm:pt-2">

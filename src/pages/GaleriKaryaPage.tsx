@@ -22,6 +22,8 @@ export function GaleriKaryaPage() {
   const {
     artworks,
     currentUser,
+    hasPembinaAccess,
+    hasBkAccess,
     navigate,
     openDetailModal,
     toggleLikeArtwork,
@@ -196,7 +198,8 @@ export function GaleriKaryaPage() {
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
           {publishedArtworks.map((art, index) => {
-            const isMine = art.authorId === currentUser.id;
+            const isMine = Boolean(currentUser && art.authorId === currentUser.id);
+            const canOpenProfile = isMine || hasPembinaAccess || hasBkAccess;
             const isLeadGoldCard = isMine && index === 0;
 
             return (
@@ -268,21 +271,33 @@ export function GaleriKaryaPage() {
                   >
                     {art.title}
                   </h3>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openFriendProfile(art.authorId);
-                    }}
-                    className={`text-xs sm:text-sm mt-0.5 text-left truncate w-full hover:underline ${
-                      isLeadGoldCard
-                        ? 'text-on-tertiary-fixed/85'
-                        : 'text-secondary'
-                    }`}
-                  >
-                    {art.authorName}
-                    {isMine ? ' (Anda)' : ''} · {art.authorClass}
-                  </button>
+                  {canOpenProfile ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openFriendProfile(art.authorId);
+                      }}
+                      className={`text-xs sm:text-sm mt-0.5 text-left truncate w-full hover:underline cursor-pointer ${
+                        isLeadGoldCard
+                          ? 'text-on-tertiary-fixed/85'
+                          : 'text-secondary'
+                      }`}
+                    >
+                      {art.authorName}
+                      {isMine ? ' (Anda)' : ''} · {art.authorClass}
+                    </button>
+                  ) : (
+                    <p
+                      className={`text-xs sm:text-sm mt-0.5 text-left truncate w-full ${
+                        isLeadGoldCard
+                          ? 'text-on-tertiary-fixed/85'
+                          : 'text-secondary'
+                      }`}
+                    >
+                      {art.authorName} · {art.authorClass}
+                    </p>
+                  )}
                 </div>
 
                 <div
