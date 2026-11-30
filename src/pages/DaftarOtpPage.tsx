@@ -41,8 +41,16 @@ const MONTHS = [
 ];
 
 export function DaftarOtpPage() {
-  const { supabaseAuthEnabled, authLoading, registerWithEmail, loginWithGoogle, navigate, showToast } =
-    useMading();
+  const {
+    supabaseAuthEnabled,
+    authLoading,
+    registerWithEmail,
+    loginWithGoogle,
+    loginWithFacebook,
+    loginWithTwitter,
+    navigate,
+    showToast,
+  } = useMading();
 
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
@@ -69,6 +77,28 @@ export function DaftarOtpPage() {
     });
     if (!res.ok) {
       setFormError(res.error || 'Gagal mendaftar dengan Google via Supabase.');
+    }
+  };
+
+  const handleSupabaseFacebookSignup = async () => {
+    setFormError(null);
+    const res = await loginWithFacebook({
+      classGrade,
+      nis: nisNumber.trim() || undefined,
+    });
+    if (!res.ok) {
+      setFormError(res.error || 'Gagal mendaftar dengan Facebook via Supabase.');
+    }
+  };
+
+  const handleSupabaseTwitterSignup = async () => {
+    setFormError(null);
+    const res = await loginWithTwitter({
+      classGrade,
+      nis: nisNumber.trim() || undefined,
+    });
+    if (!res.ok) {
+      setFormError(res.error || 'Gagal mendaftar dengan Twitter / X via Supabase.');
     }
   };
 
@@ -167,7 +197,7 @@ export function DaftarOtpPage() {
               ]}
             />
             <p className="text-sm sm:text-base text-secondary leading-relaxed">
-              Buat akun pribadi menggunakan akun Google atau email &amp; kata sandimu sendiri. Data pribadimu hanya bisa dibuka oleh pemilik akun yang sedang login.
+              Buat akun pribadi menggunakan akun Google, Facebook, Twitter, atau email &amp; kata sandimu sendiri. Data pribadimu hanya bisa dibuka oleh pemilik akun yang sedang login.
             </p>
           </div>
 
@@ -273,47 +303,77 @@ export function DaftarOtpPage() {
                 Buat Akun Siswa Mandiri
               </h2>
               <p className="text-sm text-secondary mt-0.5">
-                Daftar dengan akun Google atau isi identitas &amp; kata sandimu sendiri.
+                Daftar dengan akun Google, Facebook, Twitter, atau isi identitas &amp; kata sandimu sendiri.
               </p>
             </div>
 
-            {/* Google Quick Registration via Supabase */}
+            {/* Google, Facebook & Twitter Quick Registration via Supabase */}
             <div className="mb-5 p-4 rounded-xl bg-surface-container-low border border-surface-container space-y-2.5">
               <p className="text-xs font-bold text-on-surface">
-                Daftar Instan dengan Akun Google (Supabase)
+                Daftar Instan dengan Google, Facebook, atau Twitter (Supabase)
               </p>
               {supabaseAuthEnabled ? (
-                <button
-                  type="button"
-                  disabled={authLoading}
-                  onClick={() => {
-                    void handleSupabaseGoogleSignup();
-                  }}
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-surface-container-lowest hover:bg-surface-container border border-surface-container-high text-on-surface text-sm font-bold flex items-center justify-center gap-2.5 transition-colors shadow-xs disabled:opacity-60 cursor-pointer"
-                >
-                  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      fill="#4285F4"
-                      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-                    />
-                  </svg>
-                  <span>{authLoading ? 'Menghubungkan...' : 'Daftar dengan Google (Supabase)'}</span>
-                </button>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    disabled={authLoading}
+                    onClick={() => {
+                      void handleSupabaseGoogleSignup();
+                    }}
+                    className="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-surface-container-lowest hover:bg-surface-container border border-surface-container-high text-on-surface text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors shadow-xs disabled:opacity-60 cursor-pointer"
+                  >
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="#4285F4"
+                        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                      />
+                    </svg>
+                    <span>{authLoading ? 'Menghubungkan...' : 'Google'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={authLoading}
+                    onClick={() => {
+                      void handleSupabaseFacebookSignup();
+                    }}
+                    className="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors shadow-xs disabled:opacity-60 cursor-pointer"
+                  >
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.235 2.686.235v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.269h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073Z" />
+                    </svg>
+                    <span>{authLoading ? 'Menghubungkan...' : 'Facebook'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={authLoading}
+                    onClick={() => {
+                      void handleSupabaseTwitterSignup();
+                    }}
+                    className="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-on-surface hover:opacity-90 text-surface text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-opacity shadow-xs disabled:opacity-60 cursor-pointer"
+                  >
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                    </svg>
+                    <span>{authLoading ? 'Menghubungkan...' : 'Twitter / X'}</span>
+                  </button>
+                </div>
               ) : (
                 <p className="text-xs text-secondary">
-                  Pendaftaran Google via Supabase aktif otomatis apabila administrator mengisi <code className="font-mono text-on-surface">VITE_SUPABASE_URL</code> dan <code className="font-mono text-on-surface">VITE_SUPABASE_ANON_KEY</code>. Silakan lengkapi pendaftaran akun mandiri di bawah ini.
+                  Pendaftaran Google, Facebook &amp; Twitter via Supabase aktif otomatis apabila administrator mengisi <code className="font-mono text-on-surface">VITE_SUPABASE_URL</code> dan <code className="font-mono text-on-surface">VITE_SUPABASE_ANON_KEY</code>. Silakan lengkapi pendaftaran akun mandiri di bawah ini.
                 </p>
               )}
             </div>

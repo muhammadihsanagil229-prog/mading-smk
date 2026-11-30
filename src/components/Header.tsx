@@ -88,22 +88,22 @@ export function Header() {
   if (isAuthScreen) {
     return (
       <header className="fixed top-0 left-0 w-full z-50 bg-surface/90 backdrop-blur-md border-b border-surface-container-high/70">
-        <div className="h-16 max-w-[1200px] mx-auto px-4 lg:px-8 flex items-center justify-between gap-4">
+        <div className="h-16 max-w-[1200px] mx-auto px-3 sm:px-4 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
           <button
             type="button"
             onClick={() => navigate('masuk')}
-            className="inline-flex items-center gap-2 sm:gap-2.5 text-sm sm:text-xl font-extrabold tracking-tight text-on-surface whitespace-nowrap shrink-0 font-display min-h-[44px]"
+            className="inline-flex items-center gap-2 sm:gap-2.5 text-sm sm:text-xl font-extrabold tracking-tight text-on-surface min-w-0 font-display min-h-[44px]"
           >
             <img
               src="/assets/aistudio/logo_smk_bm_al_ikhlas.png"
               alt="Logo SMK BM Al Ikhlas"
               className="w-7 h-7 sm:w-9 sm:h-9 object-contain shrink-0 mix-blend-multiply"
             />
-            <span>
+            <span className="truncate">
               Mading <span className="text-primary">SMK BM AL IKHLAS</span>
             </span>
           </button>
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <PWAInstallButton compact />
             {route === 'daftar' ? (
               <button
@@ -111,7 +111,7 @@ export function Header() {
                 onClick={() => navigate('masuk')}
                 className="min-h-[44px] px-2 text-xs sm:text-sm font-bold text-primary-container hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Sudah punya akun? Masuk
+                <span className="hidden sm:inline">Sudah punya akun? </span>Masuk
               </button>
             ) : (
               <button
@@ -119,7 +119,7 @@ export function Header() {
                 onClick={() => navigate('daftar')}
                 className="min-h-[44px] px-2 text-xs sm:text-sm font-bold text-primary-container hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Daftar Akun Siswa
+                Daftar<span className="hidden sm:inline"> Akun Siswa</span>
               </button>
             )}
           </div>

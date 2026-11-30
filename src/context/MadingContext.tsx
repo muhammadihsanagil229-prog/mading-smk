@@ -126,6 +126,12 @@ interface MadingContextValue {
   loginWithGoogle: (
     options?: { classGrade?: string; nis?: string; platformMode?: 'Web' | 'APK' }
   ) => Promise<{ ok: boolean; error?: string }>;
+  loginWithFacebook: (
+    options?: { classGrade?: string; nis?: string; platformMode?: 'Web' | 'APK' }
+  ) => Promise<{ ok: boolean; error?: string }>;
+  loginWithTwitter: (
+    options?: { classGrade?: string; nis?: string; platformMode?: 'Web' | 'APK' }
+  ) => Promise<{ ok: boolean; error?: string }>;
   logout: () => Promise<void>;
   refreshState: () => Promise<void>;
 
@@ -697,6 +703,9 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
           nextToken
         );
         if (!unlock.ok) {
+          await apiFetch('/api/auth/logout', { method: 'POST' }, nextToken).catch(() => {});
+          setAuthToken(null);
+          setCurrentUser(null);
           return {
             ok: false,
             error: unlock.error || 'Kata sandi akses panel pengelola tidak sesuai.',
@@ -719,19 +728,51 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const exchangeSupabaseAccessToken = useCallback(
+  const exchangeSupabaseSession = useCallback(
     async (
-      accessToken: string,
+      session: {
+        access_token: string;
+        user?: {
+          email?: string;
+          app_metadata?: { provider?: string };
+          user_metadata?: {
+            full_name?: string;
+            name?: string;
+            avatar_url?: string;
+            picture?: string;
+          };
+        };
+      },
       options?: { classGrade?: string; nis?: string; platformMode?: 'Web' | 'APK' }
     ): Promise<{ ok: boolean; error?: string }> => {
       setAuthLoading(true);
       try {
+        const rawProvider = String(session.user?.app_metadata?.provider || 'google').toLowerCase();
+        const providerName: 'google' | 'facebook' | 'twitter' =
+          rawProvider === 'facebook'
+            ? 'facebook'
+            : rawProvider === 'twitter' || rawProvider === 'x'
+            ? 'twitter'
+            : 'google';
+        const fullName =
+          session.user?.user_metadata?.full_name ||
+          session.user?.user_metadata?.name ||
+          '';
+        const avatarUrl =
+          session.user?.user_metadata?.avatar_url ||
+          session.user?.user_metadata?.picture ||
+          '';
+
         const res = await apiFetch<{ token: string; user: StudentUser; state: ScopedStatePayload }>(
           '/api/auth/supabase',
           {
             method: 'POST',
             body: JSON.stringify({
-              accessToken,
+              accessToken: session.access_token,
+              email: session.user?.email,
+              name: fullName,
+              avatarUrl,
+              provider: providerName,
               classGrade: options?.classGrade,
               nis: options?.nis,
               platformMode: options?.platformMode || 'Web',
@@ -740,14 +781,20 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
           null
         );
         if (!res.ok || !res.data) {
-          showToast(res.error || 'Gagal masuk dengan Google via Supabase.', 'error');
-          return { ok: false, error: res.error || 'Gagal masuk dengan Google via Supabase.' };
+          showToast(res.error || 'Gagal masuk melalui Supabase.', 'error');
+          return { ok: false, error: res.error || 'Gagal masuk melalui Supabase.' };
         }
         initialNotifsHydratedRef.current = false;
         seenNotifIdsRef.current.clear();
         setAuthToken(res.data.token);
         applyServerState(res.data.state);
-        showToast(`Masuk sebagai ${res.data.user.nickname} melalui Google (Supabase)!`);
+        const label =
+          providerName === 'facebook'
+            ? 'Facebook'
+            : providerName === 'twitter'
+            ? 'Twitter / X'
+            : 'Google';
+        showToast(`Masuk sebagai ${res.data.user.nickname} melalui ${label} (Supabase)!`);
         setRoute('beranda');
         window.dispatchEvent(new CustomEvent('mading:scroll-top'));
         return { ok: true };
@@ -762,33 +809,66 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
     const sb = getSupabaseClient(supabaseUrl, supabaseAnonKey);
     if (!sb) return;
 
-    const params = new URLSearchParams(window.location.search);
-    const errDesc = params.get('error_description') || params.get('error');
+    const searchParams = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(
+      window.location.hash.startsWith('#') ? window.location.hash.slice(1) : ''
+    );
+    const errDesc =
+      searchParams.get('error_description') ||
+      searchParams.get('error') ||
+      hashParams.get('error_description') ||
+      hashParams.get('error');
     if (errDesc) {
-      showToast(`Login Google dibatalkan atau gagal: ${errDesc}`, 'error');
+      showToast(`Login Supabase gagal: ${errDesc}`, 'error');
       window.history.replaceState({}, document.title, window.location.pathname);
       return;
     }
 
-    const completeWithToken = async (accessToken: string) => {
+    const consumePendingDraft = (): { classGrade?: string; nis?: string; platformMode?: 'Web' | 'APK' } | undefined => {
+      let draft = pendingGoogleRegRef.current || undefined;
+      pendingGoogleRegRef.current = null;
+      try {
+        const raw = window.sessionStorage.getItem('mading_oauth_reg_draft');
+        window.sessionStorage.removeItem('mading_oauth_reg_draft');
+        if (!draft && raw) {
+          draft = JSON.parse(raw) as { classGrade?: string; nis?: string; platformMode?: 'Web' | 'APK' };
+        }
+      } catch {
+        // ignore storage errors
+      }
+      return draft;
+    };
+
+    const completeWithSession = async (session: {
+      access_token: string;
+      user?: {
+        email?: string;
+        app_metadata?: { provider?: string };
+        user_metadata?: {
+          full_name?: string;
+          name?: string;
+          avatar_url?: string;
+          picture?: string;
+        };
+      };
+    }) => {
       if (exchangingSupabaseRef.current) return;
       exchangingSupabaseRef.current = true;
       try {
         if (window.opener && window.opener !== window) {
           window.opener.postMessage(
-            { type: 'MADING_SUPABASE_TOKEN', accessToken },
+            { type: 'MADING_SUPABASE_SESSION', session },
             window.location.origin
           );
           await sb.auth.signOut({ scope: 'local' });
           window.close();
           return;
         }
-        const pendingOpts = pendingGoogleRegRef.current || undefined;
-        pendingGoogleRegRef.current = null;
+        const pendingOpts = consumePendingDraft();
         if (window.location.search || window.location.hash) {
           window.history.replaceState({}, document.title, window.location.pathname);
         }
-        await exchangeSupabaseAccessToken(accessToken, pendingOpts);
+        await exchangeSupabaseSession(session, pendingOpts);
         await sb.auth.signOut({ scope: 'local' });
       } finally {
         exchangingSupabaseRef.current = false;
@@ -800,9 +880,14 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
       window.location.hash.includes('access_token=');
 
     if (hasCallbackParams) {
-      void sb.auth.getSession().then(({ data }) => {
+      void sb.auth.getSession().then(({ data, error }) => {
+        if (error) {
+          showToast(`Gagal memproses sesi Supabase: ${error.message}`, 'error');
+          window.history.replaceState({}, document.title, window.location.pathname);
+          return;
+        }
         if (data.session?.access_token) {
-          void completeWithToken(data.session.access_token);
+          void completeWithSession(data.session);
         }
       });
     }
@@ -813,16 +898,15 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
         session?.access_token &&
         (hasCallbackParams || Boolean(window.opener && window.opener !== window))
       ) {
-        void completeWithToken(session.access_token);
+        void completeWithSession(session);
       }
     });
 
     const handlePopupMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
-      if (event.data?.type === 'MADING_SUPABASE_TOKEN' && typeof event.data.accessToken === 'string') {
-        const pendingOpts = pendingGoogleRegRef.current || undefined;
-        pendingGoogleRegRef.current = null;
-        void exchangeSupabaseAccessToken(event.data.accessToken, pendingOpts);
+      if (event.data?.type === 'MADING_SUPABASE_SESSION' && event.data.session?.access_token) {
+        const pendingOpts = consumePendingDraft();
+        void exchangeSupabaseSession(event.data.session, pendingOpts);
       }
     };
     window.addEventListener('message', handlePopupMessage);
@@ -831,22 +915,69 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
       authListener.subscription.unsubscribe();
       window.removeEventListener('message', handlePopupMessage);
     };
-  }, [supabaseUrl, supabaseAnonKey, exchangeSupabaseAccessToken, showToast]);
+  }, [supabaseUrl, supabaseAnonKey, exchangeSupabaseSession, showToast]);
 
-  const loginWithGoogle: MadingContextValue['loginWithGoogle'] = async (options) => {
+  const loginWithOAuthProvider = async (
+    provider: 'google' | 'facebook' | 'twitter',
+    options?: { classGrade?: string; nis?: string; platformMode?: 'Web' | 'APK' }
+  ): Promise<{ ok: boolean; error?: string }> => {
     const sb = getSupabaseClient(supabaseUrl, supabaseAnonKey);
+    const providerLabel =
+      provider === 'facebook'
+        ? 'Facebook'
+        : provider === 'twitter'
+        ? 'Twitter / X'
+        : 'Google';
     if (!sb) {
       return {
         ok: false,
-        error: 'Login Google via Supabase belum dikonfigurasi (VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY belum diisi).',
+        error: `Login ${providerLabel} via Supabase belum dikonfigurasi (VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY belum diisi).`,
       };
     }
 
     pendingGoogleRegRef.current = options || null;
+    if (options && (options.classGrade || options.nis)) {
+      try {
+        window.sessionStorage.setItem(
+          'mading_oauth_reg_draft',
+          JSON.stringify({ classGrade: options.classGrade, nis: options.nis })
+        );
+      } catch {
+        // ignore storage errors
+      }
+    }
+
     setAuthLoading(true);
     try {
+      // Preflight check so disabled provider gives an immediate, actionable message
+      try {
+        const settingsResp = await fetch(`${supabaseUrl.replace(/\/+$/, '')}/auth/v1/settings`, {
+          headers: { apikey: supabaseAnonKey },
+          signal: AbortSignal.timeout(2500),
+        });
+        if (settingsResp.ok) {
+          const settings = (await settingsResp.json()) as {
+            external?: { google?: boolean; facebook?: boolean; twitter?: boolean; x?: boolean };
+          };
+          const ext = settings.external;
+          const isDisabled =
+            ext &&
+            (provider === 'twitter'
+              ? ext.twitter === false && ext.x !== true
+              : ext[provider] === false);
+          if (isDisabled) {
+            return {
+              ok: false,
+              error: `Provider ${providerLabel} belum diaktifkan di Supabase Dashboard (Authentication → Sign In / Providers → ${providerLabel}). Aktifkan ${providerLabel} di Supabase terlebih dahulu atau gunakan daftar/masuk email.`,
+            };
+          }
+        }
+      } catch {
+        // Proceed if settings preflight times out
+      }
+
       const { data, error } = await sb.auth.signInWithOAuth({
-        provider: 'google',
+        provider,
         options: {
           redirectTo: window.location.origin,
           skipBrowserRedirect: true,
@@ -855,24 +986,16 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
       if (error || !data?.url) {
         return {
           ok: false,
-          error: error?.message || 'Gagal memulai login Google melalui Supabase.',
+          error: error?.message || `Gagal memulai login ${providerLabel} melalui Supabase.`,
         };
       }
 
       const inIframe = window.self !== window.top;
       if (inIframe) {
-        const popup = window.open(
-          data.url,
-          'mading_supabase_google',
-          'width=520,height=640,noopener=no'
-        );
-        if (!popup) {
-          return {
-            ok: false,
-            error: 'Pop-up login diblokir oleh browser. Izinkan pop-up untuk melanjutkan login Google.',
-          };
-        }
-        return { ok: true };
+        return {
+          ok: false,
+          error: `Login ${providerLabel} OAuth tidak dapat dijalankan di dalam jendela preview tersemat. Buka aplikasi di tab penuh (atau domain Vercel Anda) lalu coba lagi.`,
+        };
       }
 
       window.location.assign(data.url);
@@ -883,6 +1006,15 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
       setAuthLoading(false);
     }
   };
+
+  const loginWithGoogle: MadingContextValue['loginWithGoogle'] = (options) =>
+    loginWithOAuthProvider('google', options);
+
+  const loginWithFacebook: MadingContextValue['loginWithFacebook'] = (options) =>
+    loginWithOAuthProvider('facebook', options);
+
+  const loginWithTwitter: MadingContextValue['loginWithTwitter'] = (options) =>
+    loginWithOAuthProvider('twitter', options);
 
   const logout = async () => {
     if (authToken) {
@@ -1403,6 +1535,8 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
         registerWithEmail,
         loginWithPassword,
         loginWithGoogle,
+        loginWithFacebook,
+        loginWithTwitter,
         logout,
         refreshState,
         selectedArtworkId,

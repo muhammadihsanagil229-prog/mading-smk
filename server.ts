@@ -759,7 +759,7 @@ function getValidSupabaseConfig(): { url: string; anonKey: string } {
   });
 
   // Student self-registration (no template accounts)
-  app.post('/api/auth/register', (req: AuthedRequest, res) => {
+  app.post('/api/auth/register', async (req: AuthedRequest, res) => {
     const {
       name,
       nickname,
@@ -849,6 +849,7 @@ function getValidSupabaseConfig(): { url: string; anonKey: string } {
       createdAt: new Date().toISOString(),
     };
     saveDb();
+    await flushPendingKvSave();
 
     res.status(201).json({
       token,
@@ -876,7 +877,13 @@ function getValidSupabaseConfig(): { url: string; anonKey: string } {
     );
 
     if (!user) {
-      res.status(401).json({ error: 'Akun tidak ditemukan. Silakan daftar akun siswa terlebih dahulu.' });
+      const missingKvHint =
+        process.env.VERCEL && !getRemoteKvConfig() && db.users.length === 0
+          ? ' (Server Vercel belum terhubung ke Redis sehingga akun sebelumnya belum tersimpan permanen. Silakan daftar akun dulu atau hubungkan Upstash Redis di Vercel.)'
+          : '';
+      res.status(401).json({
+        error: `Akun tidak ditemukan. Silakan daftar akun siswa terlebih dahulu.${missingKvHint}`,
+      });
       return;
     }
     if (!user.isActive) {
@@ -884,7 +891,10 @@ function getValidSupabaseConfig(): { url: string; anonKey: string } {
       return;
     }
     if (!user.passwordHash || !user.passwordSalt) {
-      res.status(401).json({ error: 'Akun ini terdaftar melalui Google Sign-In. Gunakan tombol Masuk dengan Google.' });
+      res.status(401).json({
+        error:
+          'Akun ini terdaftar melalui Google / Facebook / Twitter (Supabase). Gunakan tombol masuk yang sesuai.',
+      });
       return;
     }
     if (!verifySecret(pass, user.passwordHash, user.passwordSalt)) {
@@ -913,16 +923,16 @@ function getValidSupabaseConfig(): { url: string; anonKey: string } {
     });
   });
 
-  // Google Sign-In Verification via Supabase Auth Access Token
+  // Google, Facebook & Twitter Sign-In Verification via Supabase Auth Access Token + Upstash Redis Sync
   app.post('/api/auth/supabase', async (req: AuthedRequest, res) => {
-    const { accessToken, classGrade, nis, platformMode } = req.body || {};
+    const { accessToken, name, avatarUrl, provider, classGrade, nis, platformMode } = req.body || {};
     const tokenStr = String(accessToken || '').trim();
     const sb = getValidSupabaseConfig();
 
     if (!sb.url || !sb.anonKey) {
       res.status(503).json({
         error:
-          'Login Google via Supabase belum dikonfigurasi di server (SUPABASE_URL / SUPABASE_ANON_KEY belum diisi). Gunakan pendaftaran akun mandiri dengan email & kata sandi.',
+          'Login Google / Facebook / Twitter via Supabase belum dikonfigurasi di server (SUPABASE_URL / SUPABASE_ANON_KEY belum diisi). Gunakan pendaftaran akun mandiri dengan email & kata sandi.',
       });
       return;
     }
@@ -940,7 +950,7 @@ function getValidSupabaseConfig(): { url: string; anonKey: string } {
         signal: AbortSignal.timeout(5000),
       });
       if (!userResp.ok) {
-        res.status(401).json({ error: 'Sesi Google Supabase tidak valid atau kedaluwarsa.' });
+        res.status(401).json({ error: 'Sesi Supabase tidak valid atau kedaluwarsa.' });
         return;
       }
 
@@ -960,26 +970,60 @@ function getValidSupabaseConfig(): { url: string; anonKey: string } {
         };
       };
 
-      const isGoogleProvider =
-        sbUser.app_metadata?.provider === 'google' ||
-        sbUser.app_metadata?.providers?.includes('google');
+      const rawMetaProvider = String(
+        sbUser.app_metadata?.provider ||
+          sbUser.app_metadata?.providers?.[0] ||
+          provider ||
+          'google'
+      ).toLowerCase();
+
+      const detectedProvider: 'google' | 'facebook' | 'twitter' =
+        rawMetaProvider === 'facebook' ||
+        sbUser.app_metadata?.providers?.includes('facebook')
+          ? 'facebook'
+          : rawMetaProvider === 'twitter' ||
+            rawMetaProvider === 'x' ||
+            sbUser.app_metadata?.providers?.includes('twitter') ||
+            sbUser.app_metadata?.providers?.includes('x')
+          ? 'twitter'
+          : 'google';
+
+      const isOAuthProvider =
+        ['google', 'facebook', 'twitter', 'x'].includes(String(sbUser.app_metadata?.provider || '').toLowerCase()) ||
+        Boolean(
+          sbUser.app_metadata?.providers?.some((p) =>
+            ['google', 'facebook', 'twitter', 'x'].includes(String(p).toLowerCase())
+          )
+        );
+
       const isEmailVerified = Boolean(
         sbUser.email_confirmed_at ||
           sbUser.confirmed_at ||
           sbUser.user_metadata?.email_verified === true ||
-          isGoogleProvider
+          isOAuthProvider
       );
 
       if (!sbUser.email || !isEmailVerified) {
-        res.status(401).json({ error: 'Email akun Google pada Supabase belum terverifikasi.' });
+        res.status(401).json({ error: 'Email akun pada Supabase belum terverifikasi.' });
         return;
       }
 
       const cleanEmail = sbUser.email.toLowerCase();
-      const avatarPic = sbUser.user_metadata?.avatar_url || sbUser.user_metadata?.picture;
+      let safeClientAvatar: string | undefined;
+      if (typeof avatarUrl === 'string' && avatarUrl.trim().startsWith('https://')) {
+        safeClientAvatar = avatarUrl.trim().slice(0, 500);
+      }
+      const avatarPic =
+        sbUser.user_metadata?.avatar_url ||
+        sbUser.user_metadata?.picture ||
+        safeClientAvatar;
+
+      const fallbackClientName =
+        typeof name === 'string' && name.trim() ? name.trim().slice(0, 80) : '';
       const metaName =
         sbUser.user_metadata?.full_name ||
         sbUser.user_metadata?.name ||
+        fallbackClientName ||
         cleanEmail.split('@')[0];
 
       let user = db.users.find(
@@ -1001,7 +1045,7 @@ function getValidSupabaseConfig(): { url: string; anonKey: string } {
           nis: String(nis || '').trim() || '-',
           email: cleanEmail,
           googleEmail: cleanEmail,
-          authProvider: 'google',
+          authProvider: detectedProvider,
           ipAddress: getClientIp(req),
           platformMode: platformMode === 'APK' ? 'APK' : 'Web',
           registeredAt: new Date().toISOString(),
@@ -1026,6 +1070,9 @@ function getValidSupabaseConfig(): { url: string; anonKey: string } {
         }
         user.googleEmail = cleanEmail;
         user.ipAddress = getClientIp(req);
+        if (metaName && (!user.name || user.name === cleanEmail.split('@')[0])) {
+          user.name = metaName;
+        }
         if (avatarPic && !user.avatarUrl) user.avatarUrl = avatarPic;
       }
 
@@ -1037,6 +1084,7 @@ function getValidSupabaseConfig(): { url: string; anonKey: string } {
         createdAt: new Date().toISOString(),
       };
       saveDb();
+      await flushPendingKvSave();
 
       res.json({
         token,
@@ -2038,7 +2086,8 @@ export class ErrorOverlay extends HTMLElement {}
       });
     }
 
-    const { createServer: createViteServer } = await import('vite');
+    const viteModuleId = 'vite';
+    const { createServer: createViteServer } = await import(viteModuleId);
     const vite = await createViteServer({
       server: {
         middlewareMode: true,

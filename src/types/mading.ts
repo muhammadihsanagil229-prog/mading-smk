@@ -71,7 +71,7 @@ export interface StudentUser {
   nis: string;
   email: string;
   googleEmail?: string;
-  authProvider?: 'local' | 'google';
+  authProvider?: 'local' | 'google' | 'facebook' | 'twitter';
   ipAddress?: string;
   platformMode?: 'Web' | 'APK';
   deviceLabel?: string;
