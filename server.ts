@@ -182,8 +182,14 @@ export async function ensureDbHydrated(force = false): Promise<void> {
     if (resp.ok) {
       const body = (await resp.json()) as { result?: string | null };
       if (typeof body.result === 'string' && body.result.trim()) {
-        const parsed = JSON.parse(body.result) as Partial<DatabaseSchema>;
-        db = normalizeLoadedDb(parsed);
+        let parsed: unknown = JSON.parse(body.result);
+        if (typeof parsed === 'string') {
+          parsed = JSON.parse(parsed);
+        }
+        if (parsed && typeof parsed === 'object') {
+          db = normalizeLoadedDb(parsed as Partial<DatabaseSchema>);
+          initVapidDetails();
+        }
       }
     }
   } catch (err) {
@@ -209,15 +215,18 @@ function saveDb() {
   }
   const kv = getRemoteKvConfig();
   if (kv) {
-    pendingKvWrite = fetch(`${kv.url}/set/${encodeURIComponent(KV_KEY)}`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${kv.token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(serialized),
-      signal: AbortSignal.timeout(4000),
-    })
+    pendingKvWrite = pendingKvWrite
+      .then(() =>
+        fetch(kv.url, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${kv.token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(['SET', KV_KEY, serialized]),
+          signal: AbortSignal.timeout(4000),
+        })
+      )
       .then(() => undefined)
       .catch((err) => {
         console.warn('Failed to persist DB to remote KV:', err);
@@ -228,8 +237,10 @@ function saveDb() {
 const DEFAULT_VAPID_SUBJECT = 'mailto:admin@smkbm-alikhlas.sch.id';
 
 function normalizeVapidSubject(raw?: string): string {
-  const trimmed = (raw || '').trim();
-  if (!trimmed) return DEFAULT_VAPID_SUBJECT;
+  const trimmed = (raw || '').trim().replace(/^["']|["']$/g, '');
+  if (!trimmed || trimmed.startsWith('YOUR_') || trimmed.startsWith('MY_')) {
+    return DEFAULT_VAPID_SUBJECT;
+  }
   const candidate =
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) ? `mailto:${trimmed}` : trimmed;
   try {
@@ -240,8 +251,23 @@ function normalizeVapidSubject(raw?: string): string {
   } catch {
     // Fall through to safe default
   }
-  console.warn(`Invalid VAPID_SUBJECT "${trimmed}", falling back to ${DEFAULT_VAPID_SUBJECT}`);
   return DEFAULT_VAPID_SUBJECT;
+}
+
+function normalizeVapidKey(raw?: string): string {
+  const cleaned = (raw || '')
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/g, '');
+  if (!cleaned || cleaned.includes('YOUR_') || cleaned.includes('MY_')) {
+    return '';
+  }
+  if (!/^[A-Za-z0-9_-]+$/.test(cleaned)) {
+    return '';
+  }
+  return cleaned;
 }
 
 let activeVapidConfig = {
@@ -255,21 +281,30 @@ function getVapidConfig() {
 }
 
 function initVapidDetails() {
-  const envPub = process.env.VAPID_PUBLIC_KEY?.trim() || '';
-  const envPriv = process.env.VAPID_PRIVATE_KEY?.trim() || '';
-  const publicKey = envPub || db.vapidKeys?.publicKey || '';
-  const privateKey = envPriv || db.vapidKeys?.privateKey || '';
+  const envPub = normalizeVapidKey(process.env.VAPID_PUBLIC_KEY);
+  const envPriv = normalizeVapidKey(process.env.VAPID_PRIVATE_KEY);
+  const dbPub = normalizeVapidKey(db.vapidKeys?.publicKey);
+  const dbPriv = normalizeVapidKey(db.vapidKeys?.privateKey);
+
+  const candidatePub = envPub && envPriv ? envPub : dbPub;
+  const candidatePriv = envPub && envPriv ? envPriv : dbPriv;
   const subject = normalizeVapidSubject(process.env.VAPID_SUBJECT);
 
-  if (publicKey && privateKey) {
+  if (
+    candidatePub.length >= 80 &&
+    candidatePub.length <= 92 &&
+    candidatePriv.length >= 40 &&
+    candidatePriv.length <= 48
+  ) {
     try {
-      setVapidDetails(subject, publicKey, privateKey);
-      activeVapidConfig = { publicKey, privateKey, subject };
+      setVapidDetails(subject, candidatePub, candidatePriv);
+      activeVapidConfig = { publicKey: candidatePub, privateKey: candidatePriv, subject };
       return;
-    } catch (err) {
-      console.warn('Invalid configured VAPID keys/details, regenerating local VAPID keys:', err);
+    } catch {
+      // Fall through to regenerate fresh valid VAPID keys cleanly
     }
   }
+
   try {
     const freshKeys = generateVAPIDKeys();
     db.vapidKeys = freshKeys;
@@ -280,8 +315,8 @@ function initVapidDetails() {
       privateKey: freshKeys.privateKey,
       subject,
     };
-  } catch (err) {
-    console.warn('Web Push VAPID initialization skipped:', err);
+  } catch {
+    // Web Push stays disabled safely if runtime crypto is unavailable
   }
 }
 
@@ -674,29 +709,52 @@ export async function createApp() {
     res.json({ ok: true, app: 'Mading SMK BM AL IKHLAS' });
   });
 
-function getValidGoogleClientId(): string {
-  const candidate = (
-    process.env.VITE_GOOGLE_CLIENT_ID ||
-    process.env.GOOGLE_CLIENT_ID ||
+function getValidSupabaseConfig(): { url: string; anonKey: string } {
+  const urlCandidate = (
+    process.env.VITE_SUPABASE_URL ||
+    process.env.SUPABASE_URL ||
+    ''
+  )
+    .trim()
+    .replace(/\/+$/, '');
+  const keyCandidate = (
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
     ''
   ).trim();
+
   if (
-    !candidate ||
-    candidate.startsWith('YOUR_') ||
-    candidate.startsWith('MY_') ||
-    !candidate.endsWith('.apps.googleusercontent.com')
+    !urlCandidate ||
+    !keyCandidate ||
+    urlCandidate.includes('YOUR_') ||
+    urlCandidate.includes('MY_') ||
+    keyCandidate.includes('YOUR_') ||
+    keyCandidate.includes('MY_')
   ) {
-    return '';
+    return { url: '', anonKey: '' };
   }
-  return candidate;
+
+  try {
+    const parsed = new URL(urlCandidate);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return { url: '', anonKey: '' };
+    }
+  } catch {
+    return { url: '', anonKey: '' };
+  }
+
+  return { url: urlCandidate, anonKey: keyCandidate };
 }
 
   app.get('/api/auth/panel-status', (req: AuthedRequest, res) => {
+    const sb = getValidSupabaseConfig();
     res.json({
       osis: { configured: isPanelConfigured('osis'), unlocked: Boolean(req.session?.panels.osis) },
       pembina: { configured: isPanelConfigured('pembina'), unlocked: Boolean(req.session?.panels.pembina) },
       bk: { configured: isPanelConfigured('bk'), unlocked: Boolean(req.session?.panels.bk) },
-      googleClientId: getValidGoogleClientId(),
+      supabaseUrl: sb.url,
+      supabaseAnonKey: sb.anonKey,
+      supabaseAuthEnabled: Boolean(sb.url && sb.anonKey),
     });
   });
 
@@ -855,58 +913,81 @@ function getValidGoogleClientId(): string {
     });
   });
 
-  // Google Sign-In Verification (OAuth / Google Identity Services ID Token)
-  app.post('/api/auth/google', async (req: AuthedRequest, res) => {
-    const { credential, classGrade, nis, platformMode } = req.body || {};
-    const idToken = String(credential || '').trim();
-    const expectedClientId = getValidGoogleClientId();
+  // Google Sign-In Verification via Supabase Auth Access Token
+  app.post('/api/auth/supabase', async (req: AuthedRequest, res) => {
+    const { accessToken, classGrade, nis, platformMode } = req.body || {};
+    const tokenStr = String(accessToken || '').trim();
+    const sb = getValidSupabaseConfig();
 
-    if (!expectedClientId) {
+    if (!sb.url || !sb.anonKey) {
       res.status(503).json({
         error:
-          'Google Sign-In belum dikonfigurasi di server (GOOGLE_CLIENT_ID belum diisi). Gunakan pendaftaran akun mandiri dengan email & kata sandi.',
+          'Login Google via Supabase belum dikonfigurasi di server (SUPABASE_URL / SUPABASE_ANON_KEY belum diisi). Gunakan pendaftaran akun mandiri dengan email & kata sandi.',
       });
       return;
     }
-    if (!idToken) {
-      res.status(400).json({ error: 'Token Google tidak ditemukan.' });
+    if (!tokenStr) {
+      res.status(400).json({ error: 'Token sesi Supabase tidak ditemukan.' });
       return;
     }
 
     try {
-      const verifyResp = await fetch(
-        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
-        { signal: AbortSignal.timeout(5000) }
-      );
-      if (!verifyResp.ok) {
-        res.status(401).json({ error: 'Token Google tidak valid atau kedaluwarsa.' });
+      const userResp = await fetch(`${sb.url}/auth/v1/user`, {
+        headers: {
+          apikey: sb.anonKey,
+          Authorization: `Bearer ${tokenStr}`,
+        },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!userResp.ok) {
+        res.status(401).json({ error: 'Sesi Google Supabase tidak valid atau kedaluwarsa.' });
         return;
       }
-      const tokenInfo = (await verifyResp.json()) as {
-        aud?: string;
+
+      const sbUser = (await userResp.json()) as {
+        id?: string;
         email?: string;
-        email_verified?: string;
-        name?: string;
-        given_name?: string;
-        picture?: string;
+        email_confirmed_at?: string | null;
+        confirmed_at?: string | null;
+        app_metadata?: { provider?: string; providers?: string[] };
+        user_metadata?: {
+          full_name?: string;
+          name?: string;
+          given_name?: string;
+          avatar_url?: string;
+          picture?: string;
+          email_verified?: boolean;
+        };
       };
 
-      if (tokenInfo.aud !== expectedClientId) {
-        res.status(401).json({ error: 'Client ID Google tidak sesuai dengan konfigurasi aplikasi.' });
-        return;
-      }
-      if (!tokenInfo.email || tokenInfo.email_verified !== 'true') {
-        res.status(401).json({ error: 'Email akun Google belum terverifikasi.' });
+      const isGoogleProvider =
+        sbUser.app_metadata?.provider === 'google' ||
+        sbUser.app_metadata?.providers?.includes('google');
+      const isEmailVerified = Boolean(
+        sbUser.email_confirmed_at ||
+          sbUser.confirmed_at ||
+          sbUser.user_metadata?.email_verified === true ||
+          isGoogleProvider
+      );
+
+      if (!sbUser.email || !isEmailVerified) {
+        res.status(401).json({ error: 'Email akun Google pada Supabase belum terverifikasi.' });
         return;
       }
 
-      const cleanEmail = tokenInfo.email.toLowerCase();
+      const cleanEmail = sbUser.email.toLowerCase();
+      const avatarPic = sbUser.user_metadata?.avatar_url || sbUser.user_metadata?.picture;
+      const metaName =
+        sbUser.user_metadata?.full_name ||
+        sbUser.user_metadata?.name ||
+        cleanEmail.split('@')[0];
+
       let user = db.users.find(
         (u) => u.email.toLowerCase() === cleanEmail || u.googleEmail?.toLowerCase() === cleanEmail
       );
 
       if (!user) {
-        const cleanName = tokenInfo.name || cleanEmail.split('@')[0];
+        const cleanName = metaName;
         const parts = cleanName.split(/\s+/).filter(Boolean);
         const initials =
           parts.length >= 2
@@ -915,7 +996,7 @@ function getValidGoogleClientId(): string {
         user = {
           id: `usr-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
           name: cleanName,
-          nickname: tokenInfo.given_name || parts[0] || cleanName,
+          nickname: sbUser.user_metadata?.given_name || parts[0] || cleanName,
           username: cleanEmail.split('@')[0],
           nis: String(nis || '').trim() || '-',
           email: cleanEmail,
@@ -934,7 +1015,7 @@ function getValidGoogleClientId(): string {
           isActive: true,
           isNewStudent: true,
           avatarInitials: initials,
-          avatarUrl: tokenInfo.picture,
+          avatarUrl: avatarPic,
           notificationSettings: { ...DEFAULT_NOTIFICATION_SETTINGS },
         };
         db.users.unshift(user);
@@ -945,7 +1026,7 @@ function getValidGoogleClientId(): string {
         }
         user.googleEmail = cleanEmail;
         user.ipAddress = getClientIp(req);
-        if (tokenInfo.picture && !user.avatarUrl) user.avatarUrl = tokenInfo.picture;
+        if (avatarPic && !user.avatarUrl) user.avatarUrl = avatarPic;
       }
 
       const token = crypto.randomBytes(32).toString('hex');
@@ -963,7 +1044,7 @@ function getValidGoogleClientId(): string {
         state: buildScopedState(db.sessions[token], user),
       });
     } catch {
-      res.status(502).json({ error: 'Gagal memverifikasi akun Google. Periksa koneksi server.' });
+      res.status(502).json({ error: 'Gagal memverifikasi sesi Supabase. Periksa koneksi server.' });
     }
   });
 

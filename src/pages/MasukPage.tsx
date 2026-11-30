@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   AlertTriangle,
@@ -26,33 +26,11 @@ import {
   useGsapScrollContainers,
 } from '../components/MotionPrimitives';
 
-declare global {
-  interface Window {
-    google?: {
-      accounts?: {
-        id?: {
-          initialize: (config: {
-            client_id: string;
-            callback: (response: { credential?: string }) => void;
-            ux_mode?: 'popup' | 'redirect';
-            itp_support?: boolean;
-            use_fedcm_for_prompt?: boolean;
-          }) => void;
-          renderButton: (
-            el: HTMLElement,
-            options: Record<string, string | number | boolean>
-          ) => void;
-        };
-      };
-    };
-  }
-}
-
 type LoginRoleMode = 'siswa' | PanelRole;
 
 export function MasukPage() {
   const {
-    googleClientId,
+    supabaseAuthEnabled,
     panelStatus,
     authLoading,
     loginWithPassword,
@@ -62,7 +40,6 @@ export function MasukPage() {
   } = useMading();
 
   const pageRef = useRef<HTMLDivElement>(null);
-  const googleBtnRef = useRef<HTMLDivElement>(null);
   useGsapScrollContainers(pageRef, []);
 
   const [roleMode, setRoleMode] = useState<LoginRoleMode>('siswa');
@@ -76,53 +53,13 @@ export function MasukPage() {
   const [rulesModalOpen, setRulesModalOpen] = useState(false);
   const [agreedRules, setAgreedRules] = useState(false);
 
-  useEffect(() => {
-    if (!googleClientId || !googleBtnRef.current) return;
-
-    const initGis = () => {
-      if (!window.google?.accounts?.id || !googleBtnRef.current) return;
-      googleBtnRef.current.innerHTML = '';
-      window.google.accounts.id.initialize({
-        client_id: googleClientId,
-        ux_mode: 'popup',
-        itp_support: true,
-        use_fedcm_for_prompt: false,
-        callback: async (response) => {
-          if (!response.credential) return;
-          const res = await loginWithGoogle(response.credential);
-          if (!res.ok) {
-            setFormError(res.error || 'Gagal masuk dengan Google.');
-          }
-        },
-      });
-      window.google.accounts.id.renderButton(googleBtnRef.current, {
-        theme: 'outline',
-        size: 'large',
-        width: '100%',
-        text: 'signin_with',
-        locale: 'id',
-      });
-    };
-
-    if (window.google?.accounts?.id) {
-      initGis();
-      return;
+  const handleSupabaseGoogleLogin = async () => {
+    setFormError(null);
+    const res = await loginWithGoogle();
+    if (!res.ok) {
+      setFormError(res.error || 'Gagal masuk dengan Google via Supabase.');
     }
-
-    const existing = document.getElementById('google-gsi-script') as HTMLScriptElement | null;
-    if (existing) {
-      existing.addEventListener('load', initGis);
-      return () => existing.removeEventListener('load', initGis);
-    }
-
-    const script = document.createElement('script');
-    script.id = 'google-gsi-script';
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.defer = true;
-    script.onload = initGis;
-    document.head.appendChild(script);
-  }, [googleClientId, loginWithGoogle]);
+  };
 
   const executeLogin = async () => {
     setFormError(null);
@@ -471,7 +408,7 @@ export function MasukPage() {
                 </motion.button>
               </form>
 
-              {/* Google Sign-In Section */}
+              {/* Google Sign-In Section (Supabase Auth) */}
               <div className="flex flex-col gap-2.5">
                 <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider text-secondary">
                   <span className="flex-1 h-px bg-surface-container" />
@@ -479,11 +416,38 @@ export function MasukPage() {
                   <span className="flex-1 h-px bg-surface-container" />
                 </div>
 
-                {googleClientId ? (
-                  <div ref={googleBtnRef} className="w-full flex justify-center min-h-[44px]" />
+                {supabaseAuthEnabled ? (
+                  <button
+                    type="button"
+                    disabled={authLoading}
+                    onClick={() => {
+                      void handleSupabaseGoogleLogin();
+                    }}
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-surface-container-lowest hover:bg-surface-container-low border border-surface-container-high text-on-surface text-sm font-bold flex items-center justify-center gap-2.5 transition-colors shadow-xs disabled:opacity-60 cursor-pointer"
+                  >
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="#4285F4"
+                        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                      />
+                    </svg>
+                    <span>{authLoading ? 'Menghubungkan...' : 'Masuk dengan Google (Supabase)'}</span>
+                  </button>
                 ) : (
                   <p className="text-xs text-secondary text-center bg-surface-container-low rounded-xl px-3 py-2.5">
-                    Login Google tersedia setelah administrator mengatur <code className="font-mono text-on-surface">VITE_GOOGLE_CLIENT_ID</code>. Gunakan akun mandiri atau daftar baru di bawah.
+                    Login Google via Supabase aktif setelah administrator mengatur <code className="font-mono text-on-surface">VITE_SUPABASE_URL</code> dan <code className="font-mono text-on-surface">VITE_SUPABASE_ANON_KEY</code>. Gunakan akun mandiri atau daftar baru di bawah.
                   </p>
                 )}
               </div>

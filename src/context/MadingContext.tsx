@@ -27,6 +27,7 @@ import {
   SEED_MOMENTS,
 } from '../data/seedData';
 import { showLocalSystemNotification } from '../hooks/usePushNotifications';
+import { getSupabaseClient } from '../lib/supabase';
 
 const DEFAULT_PANEL_STATUS: PanelStatusMap = {
   osis: { configured: false, unlocked: false },
@@ -60,7 +61,7 @@ interface MadingContextValue {
   navigate: (nextRoute: AppRoute, options?: { friendId?: string; momentId?: string }) => void;
   authToken: string | null;
   authLoading: boolean;
-  googleClientId: string;
+  supabaseAuthEnabled: boolean;
   currentUser: StudentUser | null;
   users: StudentUser[];
   artworks: Artwork[];
@@ -123,7 +124,6 @@ interface MadingContextValue {
     }
   ) => Promise<{ ok: boolean; error?: string; targetRoute?: AppRoute }>;
   loginWithGoogle: (
-    credential: string,
     options?: { classGrade?: string; nis?: string; platformMode?: 'Web' | 'APK' }
   ) => Promise<{ ok: boolean; error?: string }>;
   logout: () => Promise<void>;
@@ -282,9 +282,15 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
   const [route, setRoute] = useState<AppRoute>('masuk');
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(false);
-  const [googleClientId, setGoogleClientId] = useState<string>(
-    import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
+  const [supabaseUrl, setSupabaseUrl] = useState<string>(
+    import.meta.env.VITE_SUPABASE_URL || ''
   );
+  const [supabaseAnonKey, setSupabaseAnonKey] = useState<string>(
+    import.meta.env.VITE_SUPABASE_ANON_KEY || ''
+  );
+  const supabaseAuthEnabled = Boolean(supabaseUrl.trim() && supabaseAnonKey.trim());
+  const exchangingSupabaseRef = useRef<boolean>(false);
+  const pendingGoogleRegRef = useRef<{ classGrade?: string; nis?: string; platformMode?: 'Web' | 'APK' } | null>(null);
 
   const [currentUser, setCurrentUser] = useState<StudentUser | null>(null);
   const [users, setUsers] = useState<StudentUser[]>([]);
@@ -436,9 +442,16 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
     void refreshState();
     fetch('/api/auth/panel-status')
       .then((r) => r.json())
-      .then((data: { googleClientId?: string; osis?: PanelStatusMap['osis']; pembina?: PanelStatusMap['pembina']; bk?: PanelStatusMap['bk'] }) => {
-        if (data.googleClientId) {
-          setGoogleClientId(data.googleClientId);
+      .then((data: {
+        supabaseUrl?: string;
+        supabaseAnonKey?: string;
+        osis?: PanelStatusMap['osis'];
+        pembina?: PanelStatusMap['pembina'];
+        bk?: PanelStatusMap['bk'];
+      }) => {
+        if (data.supabaseUrl && data.supabaseAnonKey) {
+          setSupabaseUrl(data.supabaseUrl);
+          setSupabaseAnonKey(data.supabaseAnonKey);
         }
         if (data.osis && data.pembina && data.bk) {
           setPanelStatus({ osis: data.osis, pembina: data.pembina, bk: data.bk });
@@ -706,33 +719,166 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const loginWithGoogle: MadingContextValue['loginWithGoogle'] = async (credential, options) => {
+  const exchangeSupabaseAccessToken = useCallback(
+    async (
+      accessToken: string,
+      options?: { classGrade?: string; nis?: string; platformMode?: 'Web' | 'APK' }
+    ): Promise<{ ok: boolean; error?: string }> => {
+      setAuthLoading(true);
+      try {
+        const res = await apiFetch<{ token: string; user: StudentUser; state: ScopedStatePayload }>(
+          '/api/auth/supabase',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              accessToken,
+              classGrade: options?.classGrade,
+              nis: options?.nis,
+              platformMode: options?.platformMode || 'Web',
+            }),
+          },
+          null
+        );
+        if (!res.ok || !res.data) {
+          showToast(res.error || 'Gagal masuk dengan Google via Supabase.', 'error');
+          return { ok: false, error: res.error || 'Gagal masuk dengan Google via Supabase.' };
+        }
+        initialNotifsHydratedRef.current = false;
+        seenNotifIdsRef.current.clear();
+        setAuthToken(res.data.token);
+        applyServerState(res.data.state);
+        showToast(`Masuk sebagai ${res.data.user.nickname} melalui Google (Supabase)!`);
+        setRoute('beranda');
+        window.dispatchEvent(new CustomEvent('mading:scroll-top'));
+        return { ok: true };
+      } finally {
+        setAuthLoading(false);
+      }
+    },
+    [apiFetch, applyServerState, showToast]
+  );
+
+  useEffect(() => {
+    const sb = getSupabaseClient(supabaseUrl, supabaseAnonKey);
+    if (!sb) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const errDesc = params.get('error_description') || params.get('error');
+    if (errDesc) {
+      showToast(`Login Google dibatalkan atau gagal: ${errDesc}`, 'error');
+      window.history.replaceState({}, document.title, window.location.pathname);
+      return;
+    }
+
+    const completeWithToken = async (accessToken: string) => {
+      if (exchangingSupabaseRef.current) return;
+      exchangingSupabaseRef.current = true;
+      try {
+        if (window.opener && window.opener !== window) {
+          window.opener.postMessage(
+            { type: 'MADING_SUPABASE_TOKEN', accessToken },
+            window.location.origin
+          );
+          await sb.auth.signOut({ scope: 'local' });
+          window.close();
+          return;
+        }
+        const pendingOpts = pendingGoogleRegRef.current || undefined;
+        pendingGoogleRegRef.current = null;
+        if (window.location.search || window.location.hash) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+        await exchangeSupabaseAccessToken(accessToken, pendingOpts);
+        await sb.auth.signOut({ scope: 'local' });
+      } finally {
+        exchangingSupabaseRef.current = false;
+      }
+    };
+
+    const hasCallbackParams =
+      window.location.search.includes('code=') ||
+      window.location.hash.includes('access_token=');
+
+    if (hasCallbackParams) {
+      void sb.auth.getSession().then(({ data }) => {
+        if (data.session?.access_token) {
+          void completeWithToken(data.session.access_token);
+        }
+      });
+    }
+
+    const { data: authListener } = sb.auth.onAuthStateChange((event, session) => {
+      if (
+        (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') &&
+        session?.access_token &&
+        (hasCallbackParams || Boolean(window.opener && window.opener !== window))
+      ) {
+        void completeWithToken(session.access_token);
+      }
+    });
+
+    const handlePopupMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'MADING_SUPABASE_TOKEN' && typeof event.data.accessToken === 'string') {
+        const pendingOpts = pendingGoogleRegRef.current || undefined;
+        pendingGoogleRegRef.current = null;
+        void exchangeSupabaseAccessToken(event.data.accessToken, pendingOpts);
+      }
+    };
+    window.addEventListener('message', handlePopupMessage);
+
+    return () => {
+      authListener.subscription.unsubscribe();
+      window.removeEventListener('message', handlePopupMessage);
+    };
+  }, [supabaseUrl, supabaseAnonKey, exchangeSupabaseAccessToken, showToast]);
+
+  const loginWithGoogle: MadingContextValue['loginWithGoogle'] = async (options) => {
+    const sb = getSupabaseClient(supabaseUrl, supabaseAnonKey);
+    if (!sb) {
+      return {
+        ok: false,
+        error: 'Login Google via Supabase belum dikonfigurasi (VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY belum diisi).',
+      };
+    }
+
+    pendingGoogleRegRef.current = options || null;
     setAuthLoading(true);
     try {
-      const res = await apiFetch<{ token: string; user: StudentUser; state: ScopedStatePayload }>(
-        '/api/auth/google',
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            credential,
-            classGrade: options?.classGrade,
-            nis: options?.nis,
-            platformMode: options?.platformMode || 'Web',
-          }),
+      const { data, error } = await sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+          skipBrowserRedirect: true,
         },
-        null
-      );
-      if (!res.ok || !res.data) {
-        return { ok: false, error: res.error || 'Gagal masuk dengan Google.' };
+      });
+      if (error || !data?.url) {
+        return {
+          ok: false,
+          error: error?.message || 'Gagal memulai login Google melalui Supabase.',
+        };
       }
-      initialNotifsHydratedRef.current = false;
-      seenNotifIdsRef.current.clear();
-      setAuthToken(res.data.token);
-      applyServerState(res.data.state);
-      showToast(`Masuk sebagai ${res.data.user.nickname} melalui Google!`);
-      setRoute('beranda');
-      window.dispatchEvent(new CustomEvent('mading:scroll-top'));
+
+      const inIframe = window.self !== window.top;
+      if (inIframe) {
+        const popup = window.open(
+          data.url,
+          'mading_supabase_google',
+          'width=520,height=640,noopener=no'
+        );
+        if (!popup) {
+          return {
+            ok: false,
+            error: 'Pop-up login diblokir oleh browser. Izinkan pop-up untuk melanjutkan login Google.',
+          };
+        }
+        return { ok: true };
+      }
+
+      window.location.assign(data.url);
       return { ok: true };
+    } catch {
+      return { ok: false, error: 'Gagal menghubungi layanan autentikasi Supabase.' };
     } finally {
       setAuthLoading(false);
     }
@@ -1229,7 +1375,7 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
         navigate,
         authToken,
         authLoading,
-        googleClientId,
+        supabaseAuthEnabled,
         currentUser,
         users,
         artworks,
