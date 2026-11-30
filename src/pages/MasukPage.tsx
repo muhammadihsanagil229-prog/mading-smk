@@ -149,7 +149,7 @@ export function MasukPage() {
     setFormError(null);
 
     if (!identifier.trim()) {
-      setFormError('Masukkan email, username, atau NIS.');
+      setFormError('Masukkan email, username, atau ID.');
       return;
     }
     if (!password) {
@@ -362,7 +362,7 @@ export function MasukPage() {
               <form onSubmit={handleFormSubmit} className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-sm font-bold text-on-surface" htmlFor="login-identifier">
-                    Email, Username, atau NIS
+                    Email, Username, atau ID
                   </label>
                   <input
                     id="login-identifier"
@@ -453,7 +453,7 @@ export function MasukPage() {
                       </div>
                     ) : (
                       <p className="text-xs text-secondary leading-snug">
-                        Kata sandi panel ini belum diatur. Masuk dengan akun Anda terlebih dahulu untuk menetapkan kata sandi panel awal secara aman.
+                        Kode akses panel ini belum dibuat. Masuk dengan akun Anda terlebih dahulu (atau daftar jika belum punya akun), lalu buat kata sandi panelnya saat membuka tab panel tersebut.
                       </p>
                     )}
                   </div>

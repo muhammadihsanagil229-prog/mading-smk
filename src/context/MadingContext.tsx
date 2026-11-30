@@ -93,6 +93,10 @@ interface MadingContextValue {
     explicitRole?: PanelRole,
     explicitRoute?: AppRoute
   ) => Promise<{ ok: boolean; error?: string; needsSetup?: boolean }>;
+  updatePanelPassword: (
+    role: PanelRole,
+    password: string
+  ) => Promise<{ ok: boolean; error?: string }>;
   lockPanels: () => Promise<void>;
 
   // Auth Actions
@@ -381,19 +385,31 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
       }
       try {
         const resp = await fetch(url, { ...options, headers });
-        const json = (await resp.json().catch(() => ({}))) as T & {
+        const rawText = await resp.text();
+        let json = {} as T & {
           error?: string;
           needsSetup?: boolean;
           state?: ScopedStatePayload;
         };
+        if (rawText) {
+          try {
+            json = JSON.parse(rawText) as typeof json;
+          } catch {
+            json = {} as typeof json;
+          }
+        }
         if (json && typeof json === 'object' && 'state' in json && json.state) {
           applyServerState(json.state);
         }
         if (!resp.ok) {
+          const looksLikeHtml = rawText.trimStart().startsWith('<');
+          const fallbackMsg = looksLikeHtml
+            ? `Layanan API (${url}) tidak merespons JSON (HTTP ${resp.status}). Pastikan backend /api aktif pada deployment.`
+            : 'Permintaan gagal diproses.';
           return {
             ok: false,
             status: resp.status,
-            error: json?.error || 'Permintaan gagal diproses.',
+            error: json?.error || fallbackMsg,
             needsSetup: Boolean(json?.needsSetup),
           };
         }
@@ -561,6 +577,30 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
       role === 'bk' ? 'Dashboard Guru BK' : role === 'pembina' ? 'Panel Pembina & Guru' : 'Panel Moderasi OSIS';
     showToast(`Akses ${label} berhasil dibuka.`);
     navigate(targetRoute);
+    return { ok: true };
+  };
+
+  const updatePanelPassword = async (
+    role: PanelRole,
+    password: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!authToken) {
+      return { ok: false, error: 'Silakan masuk akun terlebih dahulu.' };
+    }
+    const res = await apiFetch('/api/auth/panel-update', {
+      method: 'POST',
+      body: JSON.stringify({ role, password }),
+    });
+    if (!res.ok) {
+      return { ok: false, error: res.error || 'Gagal memperbarui kode panel.' };
+    }
+    const label =
+      role === 'bk'
+        ? 'Guru BK'
+        : role === 'pembina'
+        ? 'Pembina / Guru'
+        : 'Pengurus OSIS';
+    showToast(`Kata sandi akses panel ${label} berhasil diperbarui.`);
     return { ok: true };
   };
 
@@ -1212,6 +1252,7 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
         closePanelAccessModal,
         claimPanelPassword,
         verifyPanelAccessCode,
+        updatePanelPassword,
         lockPanels,
         registerWithEmail,
         loginWithPassword,

@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import express, { NextFunction, Request, Response } from 'express';
 import { generateVAPIDKeys, sendNotification, setVapidDetails } from 'web-push';
@@ -33,8 +34,11 @@ import {
 } from './src/data/seedData';
 
 const PORT = Number(process.env.PORT || 3000);
-const DATA_DIR = path.resolve(process.cwd(), '.data');
+const DATA_DIR =
+  process.env.DATA_DIR ||
+  (process.env.VERCEL ? path.join(os.tmpdir(), 'mading-smk-data') : path.resolve(process.cwd(), '.data'));
 const DB_PATH = path.join(DATA_DIR, 'mading-db.json');
+const KV_KEY = 'mading_smk_db_v1';
 
 interface StoredUser extends StudentUser {
   passwordHash?: string;
@@ -108,6 +112,27 @@ function createInitialDb(): DatabaseSchema {
   };
 }
 
+function normalizeLoadedDb(parsed: Partial<DatabaseSchema>): DatabaseSchema {
+  const initial = createInitialDb();
+  return {
+    ...initial,
+    ...parsed,
+    users: Array.isArray(parsed.users) ? parsed.users : [],
+    artworks: Array.isArray(parsed.artworks) ? parsed.artworks : initial.artworks,
+    aspirations: Array.isArray(parsed.aspirations) ? parsed.aspirations : initial.aspirations,
+    moments: Array.isArray(parsed.moments) ? parsed.moments : initial.moments,
+    wishes: Array.isArray(parsed.wishes) ? parsed.wishes : initial.wishes,
+    reports: Array.isArray(parsed.reports) ? parsed.reports : [],
+    auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
+    announcements: Array.isArray(parsed.announcements) ? parsed.announcements : initial.announcements,
+    notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
+    pushSubscriptions: Array.isArray(parsed.pushSubscriptions) ? parsed.pushSubscriptions : [],
+    sessions: parsed.sessions && typeof parsed.sessions === 'object' ? parsed.sessions : {},
+    panelHashes: parsed.panelHashes && typeof parsed.panelHashes === 'object' ? parsed.panelHashes : {},
+    vapidKeys: parsed.vapidKeys || initial.vapidKeys,
+  };
+}
+
 function loadDb(): DatabaseSchema {
   try {
     if (!fs.existsSync(DATA_DIR)) {
@@ -120,24 +145,7 @@ function loadDb(): DatabaseSchema {
     }
     const raw = fs.readFileSync(DB_PATH, 'utf-8');
     const parsed = JSON.parse(raw) as Partial<DatabaseSchema>;
-    const initial = createInitialDb();
-    return {
-      ...initial,
-      ...parsed,
-      users: Array.isArray(parsed.users) ? parsed.users : [],
-      artworks: Array.isArray(parsed.artworks) ? parsed.artworks : initial.artworks,
-      aspirations: Array.isArray(parsed.aspirations) ? parsed.aspirations : initial.aspirations,
-      moments: Array.isArray(parsed.moments) ? parsed.moments : initial.moments,
-      wishes: Array.isArray(parsed.wishes) ? parsed.wishes : initial.wishes,
-      reports: Array.isArray(parsed.reports) ? parsed.reports : [],
-      auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
-      announcements: Array.isArray(parsed.announcements) ? parsed.announcements : initial.announcements,
-      notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
-      pushSubscriptions: Array.isArray(parsed.pushSubscriptions) ? parsed.pushSubscriptions : [],
-      sessions: parsed.sessions && typeof parsed.sessions === 'object' ? parsed.sessions : {},
-      panelHashes: parsed.panelHashes && typeof parsed.panelHashes === 'object' ? parsed.panelHashes : {},
-      vapidKeys: parsed.vapidKeys || initial.vapidKeys,
-    };
+    return normalizeLoadedDb(parsed);
   } catch (err) {
     console.error('Failed to read DB file, initializing fresh store:', err);
     return createInitialDb();
@@ -145,15 +153,75 @@ function loadDb(): DatabaseSchema {
 }
 
 let db = loadDb();
+let remoteHydrated = false;
+
+function getRemoteKvConfig() {
+  const url = (
+    process.env.KV_REST_API_URL ||
+    process.env.UPSTASH_REDIS_REST_URL ||
+    ''
+  ).trim().replace(/\/$/, '');
+  const token = (
+    process.env.KV_REST_API_TOKEN ||
+    process.env.UPSTASH_REDIS_REST_TOKEN ||
+    ''
+  ).trim();
+  return url && token ? { url, token } : null;
+}
+
+let pendingKvWrite: Promise<void> = Promise.resolve();
+
+export async function ensureDbHydrated(force = false): Promise<void> {
+  const kv = getRemoteKvConfig();
+  if (!kv || (remoteHydrated && !force)) return;
+  try {
+    const resp = await fetch(`${kv.url}/get/${encodeURIComponent(KV_KEY)}`, {
+      headers: { Authorization: `Bearer ${kv.token}` },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (resp.ok) {
+      const body = (await resp.json()) as { result?: string | null };
+      if (typeof body.result === 'string' && body.result.trim()) {
+        const parsed = JSON.parse(body.result) as Partial<DatabaseSchema>;
+        db = normalizeLoadedDb(parsed);
+      }
+    }
+  } catch (err) {
+    console.warn('Remote KV hydration skipped:', err);
+  } finally {
+    remoteHydrated = true;
+  }
+}
+
+export async function flushPendingKvSave(): Promise<void> {
+  await pendingKvWrite;
+}
 
 function saveDb() {
+  const serialized = JSON.stringify(db, null, 2);
   try {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
-    fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2), 'utf-8');
+    fs.writeFileSync(DB_PATH, serialized, 'utf-8');
   } catch (err) {
-    console.error('Failed to persist DB:', err);
+    console.error('Failed to persist DB locally:', err);
+  }
+  const kv = getRemoteKvConfig();
+  if (kv) {
+    pendingKvWrite = fetch(`${kv.url}/set/${encodeURIComponent(KV_KEY)}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${kv.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(serialized),
+      signal: AbortSignal.timeout(4000),
+    })
+      .then(() => undefined)
+      .catch((err) => {
+        console.warn('Failed to persist DB to remote KV:', err);
+      });
   }
 }
 
@@ -261,13 +329,15 @@ function isPanelConfigured(role: PanelRole): boolean {
 }
 
 function verifyPanelPassword(role: PanelRole, candidate: string): boolean {
+  const stored = db.panelHashes[role];
+  if (stored?.hash && stored?.salt) {
+    return verifySecret(candidate, stored.hash, stored.salt);
+  }
   const envPass = getEnvPanelPassword(role);
   if (envPass) {
     return constantTimeCompare(candidate, envPass);
   }
-  const stored = db.panelHashes[role];
-  if (!stored) return false;
-  return verifySecret(candidate, stored.hash, stored.salt);
+  return false;
 }
 
 function isPrivateOrLocalHost(hostname: string): boolean {
@@ -593,7 +663,8 @@ function getClientIp(req: Request): string {
   return req.ip || '127.0.0.1';
 }
 
-async function startServer() {
+export async function createApp() {
+  await ensureDbHydrated();
   const app = express();
   app.use(express.json({ limit: '12mb' }));
   app.use(attachSession);
@@ -652,7 +723,7 @@ function getValidGoogleClientId(): string {
     const cleanUsername = String(username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
     const cleanPassword = String(password || '');
     const cleanClass = String(classGrade || 'TJKT').trim();
-    const cleanNis = String(nis || '').trim() || String(Math.floor(25000000 + Math.random() * 999999));
+    const cleanNis = String(nis || '').trim() || '-';
 
     if (cleanName.length < 2) {
       res.status(400).json({ error: 'Nama lengkap minimal 2 karakter.' });
@@ -670,11 +741,10 @@ function getValidGoogleClientId(): string {
       db.users.some(
         (u) =>
           u.email.toLowerCase() === cleanEmail ||
-          (cleanUsername && u.username?.toLowerCase() === cleanUsername) ||
-          (cleanNis && u.nis.toLowerCase() === cleanNis.toLowerCase())
+          (cleanUsername && u.username?.toLowerCase() === cleanUsername)
       )
     ) {
-      res.status(409).json({ error: 'Email, username, atau NIS sudah terdaftar. Silakan masuk.' });
+      res.status(409).json({ error: 'Email atau username sudah terdaftar. Silakan masuk.' });
       return;
     }
 
@@ -744,7 +814,7 @@ function getValidGoogleClientId(): string {
       (u) =>
         u.email.toLowerCase() === norm ||
         (u.username && u.username.toLowerCase() === norm) ||
-        u.nis.toLowerCase() === norm
+        (norm !== '-' && u.nis && u.nis !== '-' && u.nis.toLowerCase() === norm)
     );
 
     if (!user) {
@@ -847,7 +917,7 @@ function getValidGoogleClientId(): string {
           name: cleanName,
           nickname: tokenInfo.given_name || parts[0] || cleanName,
           username: cleanEmail.split('@')[0],
-          nis: String(nis || Math.floor(25000000 + Math.random() * 999999)),
+          nis: String(nis || '').trim() || '-',
           email: cleanEmail,
           googleEmail: cleanEmail,
           authProvider: 'google',
@@ -939,6 +1009,33 @@ function getValidGoogleClientId(): string {
     }
     saveDb();
 
+    res.json({
+      ok: true,
+      state: buildScopedState(req.session, req.sessionUser),
+    });
+  });
+
+  // Pembina can create or rotate access passwords for OSIS, Pembina, and Guru BK
+  app.post('/api/auth/panel-update', requireAuth, (req: AuthedRequest, res) => {
+    if (!req.session!.panels.pembina) {
+      res.status(403).json({
+        error: 'Hanya Dashboard Pembina yang berhak mengatur kata sandi panel OSIS, Pembina, dan Guru BK.',
+      });
+      return;
+    }
+    const { role, password } = req.body || {};
+    const panelRole = role as PanelRole;
+    if (panelRole !== 'osis' && panelRole !== 'pembina' && panelRole !== 'bk') {
+      res.status(400).json({ error: 'Role panel tidak valid.' });
+      return;
+    }
+    const cleanPass = String(password || '').trim();
+    if (cleanPass.length < 6) {
+      res.status(400).json({ error: 'Kata sandi panel minimal 6 karakter.' });
+      return;
+    }
+    db.panelHashes[panelRole] = hashSecret(cleanPass);
+    saveDb();
     res.json({
       ok: true,
       state: buildScopedState(req.session, req.sessionUser),
@@ -1801,6 +1898,11 @@ function getValidGoogleClientId(): string {
     res.json({ state: buildScopedState(req.session, req.sessionUser) });
   });
 
+  return app;
+}
+
+async function startServer() {
+  const app = await createApp();
   const httpServer = http.createServer(app);
 
   // Vite integration in dev / static dist in prod
@@ -1878,7 +1980,9 @@ export class ErrorOverlay extends HTMLElement {}
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}

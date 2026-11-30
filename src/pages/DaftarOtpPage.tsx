@@ -220,8 +220,8 @@ export function DaftarOtpPage() {
                 <Pin className="w-3.5 h-3.5 text-primary" />
                 Pratinjau Kartu Siswa Kamu
               </span>
-              <span className="px-2.5 py-0.5 rounded-md bg-surface-container text-on-surface-variant text-[11px] font-bold tabular-nums">
-                {nisNumber ? `NIS #${nisNumber.slice(0, 8)}` : 'Akun Privat'}
+              <span className="px-2.5 py-0.5 rounded-md bg-surface-container text-on-surface-variant text-[11px] font-bold">
+                {nisNumber.trim() ? nisNumber.trim().slice(0, 18) : 'Akun Privat'}
               </span>
             </div>
 
@@ -398,18 +398,18 @@ export function DaftarOtpPage() {
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <label className="block text-sm font-bold text-on-surface" htmlFor="reg-nis">
-                      NIS (Opsional)
+                      Identitas / ID Bebas (Opsional)
                     </label>
-                    <span className="text-[11px] text-secondary">Nomor Induk</span>
+                    <span className="text-[11px] text-secondary">Boleh apa saja</span>
                   </div>
                   <input
                     id="reg-nis"
                     type="text"
-                    maxLength={14}
+                    maxLength={40}
                     value={nisNumber}
                     onChange={(e) => setNisNumber(e.target.value)}
-                    placeholder="Contoh: 25109921"
-                    className="w-full h-11 px-3.5 rounded-lg bg-surface-container-low text-on-surface font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary-container"
+                    placeholder="Contoh: panggilan, absen, atau bebas"
+                    className="w-full h-11 px-3.5 rounded-lg bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-container"
                   />
                 </div>
               </div>

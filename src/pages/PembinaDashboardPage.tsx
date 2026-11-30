@@ -79,6 +79,7 @@ export function PembinaDashboardPage() {
     panelStatus,
     claimPanelPassword,
     verifyPanelAccessCode,
+    updatePanelPassword,
     lockPanels,
     openDetailModal,
     guruReviewInitialArtwork,
@@ -105,6 +106,16 @@ export function PembinaDashboardPage() {
   const [showGateCode, setShowGateCode] = useState(false);
   const [gateError, setGateError] = useState<string | null>(null);
   const [gateBusy, setGateBusy] = useState(false);
+
+  // Kelola kode akses panel (OSIS, Pembina, Guru BK)
+  const [managePanelRole, setManagePanelRole] = useState<'osis' | 'pembina' | 'bk'>('osis');
+  const [managePanelCode, setManagePanelCode] = useState('');
+  const [showManagePanelCode, setShowManagePanelCode] = useState(false);
+  const [managePanelBusy, setManagePanelBusy] = useState(false);
+  const [managePanelFeedback, setManagePanelFeedback] = useState<{
+    type: 'ok' | 'err';
+    text: string;
+  } | null>(null);
 
   const [oversightTab, setOversightTab] = useState<GuruOversightTab>('awal-karya');
   useGsapScrollContainers(pageRef, [oversightTab, hasPembinaAccess]);
@@ -1557,7 +1568,129 @@ export function PembinaDashboardPage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3 pt-2 border-t border-surface-container">
+            <div className="p-3.5 rounded-xl bg-surface-container-low space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-on-surface flex items-center gap-1.5">
+                  <KeyRound className="w-4 h-4 text-primary-container" />
+                  Kelola Kode Akses Panel
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                    panelStatus[managePanelRole]?.configured
+                      ? 'bg-[#e7f6ec] text-leaf-green'
+                      : 'bg-amber-50 text-amber-800'
+                  }`}
+                >
+                  {panelStatus[managePanelRole]?.configured ? 'Sudah Diatur' : 'Belum Diatur'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  { id: 'osis' as const, label: 'OSIS' },
+                  { id: 'pembina' as const, label: 'Pembina' },
+                  { id: 'bk' as const, label: 'Guru BK' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setManagePanelRole(opt.id);
+                      setManagePanelFeedback(null);
+                    }}
+                    className={`min-h-[34px] px-2 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                      managePanelRole === opt.id
+                        ? 'bg-primary-container text-white'
+                        : 'bg-surface-container-lowest text-secondary hover:text-on-surface'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setManagePanelFeedback(null);
+                  if (managePanelCode.trim().length < 6) {
+                    setManagePanelFeedback({
+                      type: 'err',
+                      text: 'Kode akses panel minimal 6 karakter.',
+                    });
+                    return;
+                  }
+                  setManagePanelBusy(true);
+                  const res = await updatePanelPassword(managePanelRole, managePanelCode.trim());
+                  setManagePanelBusy(false);
+                  if (!res.ok) {
+                    setManagePanelFeedback({
+                      type: 'err',
+                      text: res.error || 'Gagal menyimpan kode panel.',
+                    });
+                    return;
+                  }
+                  setManagePanelCode('');
+                  setManagePanelFeedback({
+                    type: 'ok',
+                    text: 'Kode akses baru berhasil disimpan & langsung aktif.',
+                  });
+                }}
+                className="space-y-2"
+              >
+                <div className="relative">
+                  <input
+                    type={showManagePanelCode ? 'text' : 'password'}
+                    minLength={6}
+                    value={managePanelCode}
+                    onChange={(e) => {
+                      setManagePanelCode(e.target.value);
+                      if (managePanelFeedback) setManagePanelFeedback(null);
+                    }}
+                    placeholder={`Kata sandi baru panel ${
+                      managePanelRole === 'bk'
+                        ? 'Guru BK'
+                        : managePanelRole === 'pembina'
+                        ? 'Pembina'
+                        : 'OSIS'
+                    } (min. 6)`}
+                    className="w-full h-10 px-3 pr-9 rounded-lg bg-surface-container-lowest text-on-surface text-xs focus:outline-none focus:ring-2 focus:ring-primary-container"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowManagePanelCode((v) => !v)}
+                    aria-label="Lihat atau sembunyikan kata sandi panel"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-secondary hover:text-on-surface cursor-pointer"
+                  >
+                    {showManagePanelCode ? (
+                      <EyeOff className="w-3.5 h-3.5" />
+                    ) : (
+                      <Eye className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
+
+                {managePanelFeedback && (
+                  <p
+                    className={`text-[11px] font-bold ${
+                      managePanelFeedback.type === 'ok' ? 'text-leaf-green' : 'text-error'
+                    }`}
+                  >
+                    {managePanelFeedback.text}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={managePanelBusy}
+                  className="w-full min-h-[38px] px-3 rounded-lg bg-primary-container hover:bg-primary disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
+                >
+                  {managePanelBusy ? 'Menyimpan...' : 'Simpan Kode Panel'}
+                </button>
+              </form>
+            </div>
+
             <button
               type="button"
               onClick={() => {
