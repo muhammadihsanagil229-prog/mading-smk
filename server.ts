@@ -43,6 +43,7 @@ const KV_KEY = 'mading_smk_db_v1';
 interface StoredUser extends StudentUser {
   passwordHash?: string;
   passwordSalt?: string;
+  oauthId?: string;
 }
 
 interface StoredPushSubscription {
@@ -155,18 +156,66 @@ function loadDb(): DatabaseSchema {
 let db = loadDb();
 let remoteHydrated = false;
 
+function isValidHttpUrl(candidate: string): string {
+  const cleaned = candidate.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '');
+  if (!cleaned || cleaned.includes('YOUR_') || cleaned.includes('MY_')) {
+    return '';
+  }
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return cleaned;
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function cleanEnvSecret(raw?: string): string {
+  const cleaned = (raw || '').trim().replace(/^["']|["']$/g, '');
+  if (!cleaned || cleaned.includes('YOUR_') || cleaned.includes('MY_')) {
+    return '';
+  }
+  return cleaned;
+}
+
 function getRemoteKvConfig() {
-  const url = (
-    process.env.KV_REST_API_URL ||
-    process.env.UPSTASH_REDIS_REST_URL ||
-    ''
-  ).trim().replace(/\/$/, '');
-  const token = (
-    process.env.KV_REST_API_TOKEN ||
-    process.env.UPSTASH_REDIS_REST_TOKEN ||
-    ''
-  ).trim();
-  return url && token ? { url, token } : null;
+  const candidates: Array<{ url?: string; token?: string }> = [
+    { url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN },
+  ];
+
+  // Auto-detect Vercel Marketplace / Upstash custom-prefixed variables
+  // e.g. REDIS_ANON_KEY_KV_REST_API_URL + REDIS_ANON_KEY_KV_REST_API_TOKEN
+  for (const [envKey, envVal] of Object.entries(process.env)) {
+    if (envKey.endsWith('_KV_REST_API_URL') && envVal) {
+      const prefix = envKey.slice(0, -'_KV_REST_API_URL'.length);
+      candidates.push({
+        url: envVal,
+        token: process.env[`${prefix}_KV_REST_API_TOKEN`],
+      });
+    } else if (envKey.endsWith('_UPSTASH_REDIS_REST_URL') && envVal) {
+      const prefix = envKey.slice(0, -'_UPSTASH_REDIS_REST_URL'.length);
+      candidates.push({
+        url: envVal,
+        token: process.env[`${prefix}_UPSTASH_REDIS_REST_TOKEN`],
+      });
+    }
+  }
+
+  candidates.push({
+    url: process.env.UPSTASH_REDIS_REST_URL,
+    token: process.env.UPSTASH_REDIS_REST_TOKEN,
+  });
+
+  for (const pair of candidates) {
+    const validUrl = isValidHttpUrl(pair.url || '');
+    const validToken = cleanEnvSecret(pair.token);
+    if (validUrl && validToken) {
+      return { url: validUrl, token: validToken };
+    }
+  }
+  return null;
 }
 
 let pendingKvWrite: Promise<void> = Promise.resolve();
@@ -343,7 +392,7 @@ function constantTimeCompare(a: string, b: string): boolean {
 }
 
 function sanitizeUser(u: StoredUser): StudentUser {
-  const { passwordHash: _ph, passwordSalt: _ps, ...rest } = u;
+  const { passwordHash: _ph, passwordSalt: _ps, oauthId: _oid, ...rest } = u;
   return {
     ...rest,
     notificationSettings: {
@@ -710,36 +759,21 @@ export async function createApp() {
   });
 
 function getValidSupabaseConfig(): { url: string; anonKey: string } {
-  const urlCandidate = (
-    process.env.VITE_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
-    ''
-  )
-    .trim()
-    .replace(/\/+$/, '');
-  const keyCandidate = (
-    process.env.VITE_SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_ANON_KEY ||
-    ''
-  ).trim();
+  const projectRef = cleanEnvSecret(process.env.SUPABASE_PROJECT_REF);
+  const urlCandidate =
+    isValidHttpUrl(process.env.VITE_SUPABASE_URL || '') ||
+    isValidHttpUrl(process.env.SUPABASE_URL || '') ||
+    isValidHttpUrl(process.env.NEXT_PUBLIC_SUPABASE_URL || '') ||
+    (projectRef ? isValidHttpUrl(`https://${projectRef}.supabase.co`) : '');
 
-  if (
-    !urlCandidate ||
-    !keyCandidate ||
-    urlCandidate.includes('YOUR_') ||
-    urlCandidate.includes('MY_') ||
-    keyCandidate.includes('YOUR_') ||
-    keyCandidate.includes('MY_')
-  ) {
-    return { url: '', anonKey: '' };
-  }
+  const keyCandidate =
+    cleanEnvSecret(process.env.VITE_SUPABASE_ANON_KEY) ||
+    cleanEnvSecret(process.env.SUPABASE_ANON_KEY) ||
+    cleanEnvSecret(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) ||
+    cleanEnvSecret(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) ||
+    cleanEnvSecret(process.env.SUPABASE_PUBLISHABLE_KEY);
 
-  try {
-    const parsed = new URL(urlCandidate);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-      return { url: '', anonKey: '' };
-    }
-  } catch {
+  if (!urlCandidate || !keyCandidate) {
     return { url: '', anonKey: '' };
   }
 
@@ -964,6 +998,8 @@ function getValidSupabaseConfig(): { url: string; anonKey: string } {
           full_name?: string;
           name?: string;
           given_name?: string;
+          user_name?: string;
+          preferred_username?: string;
           avatar_url?: string;
           picture?: string;
           email_verified?: boolean;
@@ -1003,12 +1039,19 @@ function getValidSupabaseConfig(): { url: string; anonKey: string } {
           isOAuthProvider
       );
 
-      if (!sbUser.email || !isEmailVerified) {
-        res.status(401).json({ error: 'Email akun pada Supabase belum terverifikasi.' });
+      const rawEmail = String(sbUser.email || '').trim().toLowerCase();
+      const sbUserId = String(sbUser.id || '').trim();
+      const hasVerifiedIdentity = Boolean(isEmailVerified && (rawEmail || (isOAuthProvider && sbUserId)));
+
+      if (!hasVerifiedIdentity) {
+        res.status(401).json({ error: 'Identitas atau email akun pada Supabase belum terverifikasi.' });
         return;
       }
 
-      const cleanEmail = sbUser.email.toLowerCase();
+      const cleanEmail =
+        rawEmail ||
+        `${detectedProvider}-${sbUserId.replace(/[^a-zA-Z0-9_-]/g, '')}@oauth.mading.local`;
+
       let safeClientAvatar: string | undefined;
       if (typeof avatarUrl === 'string' && avatarUrl.trim().startsWith('https://')) {
         safeClientAvatar = avatarUrl.trim().slice(0, 500);
@@ -1018,16 +1061,24 @@ function getValidSupabaseConfig(): { url: string; anonKey: string } {
         sbUser.user_metadata?.picture ||
         safeClientAvatar;
 
+      const socialHandle =
+        sbUser.user_metadata?.user_name ||
+        sbUser.user_metadata?.preferred_username ||
+        '';
       const fallbackClientName =
         typeof name === 'string' && name.trim() ? name.trim().slice(0, 80) : '';
       const metaName =
         sbUser.user_metadata?.full_name ||
         sbUser.user_metadata?.name ||
+        socialHandle ||
         fallbackClientName ||
         cleanEmail.split('@')[0];
 
       let user = db.users.find(
-        (u) => u.email.toLowerCase() === cleanEmail || u.googleEmail?.toLowerCase() === cleanEmail
+        (u) =>
+          (sbUserId && u.oauthId === sbUserId) ||
+          u.email.toLowerCase() === cleanEmail ||
+          u.googleEmail?.toLowerCase() === cleanEmail
       );
 
       if (!user) {
@@ -1039,12 +1090,13 @@ function getValidSupabaseConfig(): { url: string; anonKey: string } {
             : cleanName.slice(0, 2).toUpperCase();
         user = {
           id: `usr-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+          oauthId: sbUserId || undefined,
           name: cleanName,
           nickname: sbUser.user_metadata?.given_name || parts[0] || cleanName,
-          username: cleanEmail.split('@')[0],
+          username: socialHandle || cleanEmail.split('@')[0],
           nis: String(nis || '').trim() || '-',
           email: cleanEmail,
-          googleEmail: cleanEmail,
+          googleEmail: rawEmail || undefined,
           authProvider: detectedProvider,
           ipAddress: getClientIp(req),
           platformMode: platformMode === 'APK' ? 'APK' : 'Web',
@@ -1068,7 +1120,14 @@ function getValidSupabaseConfig(): { url: string; anonKey: string } {
           res.status(403).json({ error: 'Akun ini sedang dinonaktifkan sementara oleh Pembina.' });
           return;
         }
-        user.googleEmail = cleanEmail;
+        if (sbUserId) user.oauthId = sbUserId;
+        if (rawEmail) {
+          user.googleEmail = rawEmail;
+          if (user.email.endsWith('@oauth.mading.local')) {
+            user.email = rawEmail;
+          }
+        }
+        user.authProvider = detectedProvider;
         user.ipAddress = getClientIp(req);
         if (metaName && (!user.name || user.name === cleanEmail.split('@')[0])) {
           user.name = metaName;

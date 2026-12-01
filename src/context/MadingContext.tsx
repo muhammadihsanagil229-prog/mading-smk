@@ -288,11 +288,15 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
   const [route, setRoute] = useState<AppRoute>('masuk');
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(false);
+  const buildEnv = import.meta.env as Record<string, string | undefined>;
   const [supabaseUrl, setSupabaseUrl] = useState<string>(
-    import.meta.env.VITE_SUPABASE_URL || ''
+    buildEnv.VITE_SUPABASE_URL || buildEnv.NEXT_PUBLIC_SUPABASE_URL || ''
   );
   const [supabaseAnonKey, setSupabaseAnonKey] = useState<string>(
-    import.meta.env.VITE_SUPABASE_ANON_KEY || ''
+    buildEnv.VITE_SUPABASE_ANON_KEY ||
+      buildEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+      buildEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+      ''
   );
   const supabaseAuthEnabled = Boolean(supabaseUrl.trim() && supabaseAnonKey.trim());
   const exchangingSupabaseRef = useRef<boolean>(false);
@@ -738,6 +742,8 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
           user_metadata?: {
             full_name?: string;
             name?: string;
+            user_name?: string;
+            preferred_username?: string;
             avatar_url?: string;
             picture?: string;
           };
@@ -757,6 +763,8 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
         const fullName =
           session.user?.user_metadata?.full_name ||
           session.user?.user_metadata?.name ||
+          session.user?.user_metadata?.user_name ||
+          session.user?.user_metadata?.preferred_username ||
           '';
         const avatarUrl =
           session.user?.user_metadata?.avatar_url ||
@@ -950,6 +958,8 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
     setAuthLoading(true);
     try {
       // Preflight check so disabled provider gives an immediate, actionable message
+      // and automatically routes between 'twitter' (OAuth 1.0a) and 'x' (OAuth 2.0).
+      let effectiveProvider: 'google' | 'facebook' | 'twitter' | 'x' = provider;
       try {
         const settingsResp = await fetch(`${supabaseUrl.replace(/\/+$/, '')}/auth/v1/settings`, {
           headers: { apikey: supabaseAnonKey },
@@ -960,12 +970,16 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
             external?: { google?: boolean; facebook?: boolean; twitter?: boolean; x?: boolean };
           };
           const ext = settings.external;
-          const isDisabled =
-            ext &&
-            (provider === 'twitter'
-              ? ext.twitter === false && ext.x !== true
-              : ext[provider] === false);
-          if (isDisabled) {
+          if (provider === 'twitter' && ext) {
+            if (ext.x === true && ext.twitter !== true) {
+              effectiveProvider = 'x';
+            } else if (ext.twitter === false && ext.x !== true) {
+              return {
+                ok: false,
+                error: `Provider ${providerLabel} belum diaktifkan di Supabase Dashboard (Authentication → Sign In / Providers → Twitter / X). Aktifkan Twitter atau X di Supabase terlebih dahulu atau gunakan daftar/masuk email.`,
+              };
+            }
+          } else if (ext && ext[provider] === false) {
             return {
               ok: false,
               error: `Provider ${providerLabel} belum diaktifkan di Supabase Dashboard (Authentication → Sign In / Providers → ${providerLabel}). Aktifkan ${providerLabel} di Supabase terlebih dahulu atau gunakan daftar/masuk email.`,
@@ -977,7 +991,7 @@ export function MadingProvider({ children }: { children: React.ReactNode }) {
       }
 
       const { data, error } = await sb.auth.signInWithOAuth({
-        provider,
+        provider: effectiveProvider,
         options: {
           redirectTo: window.location.origin,
           skipBrowserRedirect: true,
